@@ -554,6 +554,11 @@ namespace HoneyBack.Migrations
                         .HasColumnType("character varying(3)")
                         .HasDefaultValue("COP");
 
+                    b.Property<int>("Rol")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("Telefono")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
