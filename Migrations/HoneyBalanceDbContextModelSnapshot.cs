@@ -403,6 +403,41 @@ namespace HoneyBack.Migrations
                     b.ToTable("RefreshTokens", (string)null);
                 });
 
+            modelBuilder.Entity("HoneyBack.Models.RegistroLogin", b =>
+                {
+                    b.Property<long>("RegistroLoginId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("RegistroLoginID");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("RegistroLoginId"));
+
+                    b.Property<DateTime>("FechaLogin")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Ip")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("IP");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("UsuarioID");
+
+                    b.HasKey("RegistroLoginId")
+                        .HasName("PK_RegistrosLogin");
+
+                    b.HasIndex(new[] { "FechaLogin" }, "IDX_RegistrosLogin_Fecha");
+
+                    b.HasIndex(new[] { "UsuarioId" }, "IDX_RegistrosLogin_Usuario");
+
+                    b.HasIndex(new[] { "UsuarioId", "FechaLogin" }, "IDX_RegistrosLogin_Usuario_Fecha");
+
+                    b.ToTable("RegistrosLogin", (string)null);
+                });
+
             modelBuilder.Entity("HoneyBack.Models.Sesione", b =>
                 {
                     b.Property<long>("SesionId")
@@ -639,6 +674,18 @@ namespace HoneyBack.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_RefreshTokens_Usuarios");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("HoneyBack.Models.RegistroLogin", b =>
+                {
+                    b.HasOne("HoneyBack.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_RegistrosLogin_Usuarios");
 
                     b.Navigation("Usuario");
                 });
