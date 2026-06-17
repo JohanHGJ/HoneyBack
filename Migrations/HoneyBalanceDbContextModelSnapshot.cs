@@ -318,6 +318,49 @@ namespace HoneyBack.Migrations
                     b.ToTable("MetasAhorro", (string)null);
                 });
 
+            modelBuilder.Entity("HoneyBack.Models.OnboardingUsuario", b =>
+                {
+                    b.Property<int>("OnboardingId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("OnboardingID");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("OnboardingId"));
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<bool>("Dismissed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("DismissedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime>("FechaActualizacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("UsuarioID");
+
+                    b.HasKey("OnboardingId")
+                        .HasName("PK_OnboardingUsuarios");
+
+                    b.HasIndex(new[] { "UsuarioId" }, "UQ_OnboardingUsuarios_Usuario")
+                        .IsUnique();
+
+                    b.ToTable("OnboardingUsuarios", (string)null);
+                });
+
             modelBuilder.Entity("HoneyBack.Models.PasswordResetToken", b =>
                 {
                     b.Property<int>("TokenId")
@@ -650,6 +693,18 @@ namespace HoneyBack.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_Metas_Usuarios");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("HoneyBack.Models.OnboardingUsuario", b =>
+                {
+                    b.HasOne("HoneyBack.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_OnboardingUsuarios_Usuarios");
 
                     b.Navigation("Usuario");
                 });
