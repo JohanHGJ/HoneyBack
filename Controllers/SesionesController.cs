@@ -152,7 +152,6 @@ namespace HoneyBack.Controllers
             {
                 sesion.SesionId,
                 sesion.UsuarioId,
-                sesion.TokenSesion,
                 sesion.FechaExpiracion,
                 sesion.FechaCreacion,
                 sesion.Ipaddress,

@@ -99,7 +99,8 @@ namespace HoneyBack.Controllers
                 FechaExpiracion = DateTime.SpecifyKind(expiresAt, DateTimeKind.Unspecified),
                 FechaCreacion = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
                 Activa = true,
-                Ipaddress = ip
+                Ipaddress = ip,
+                UserAgent = UserAgentRecortado()
             };
             await _sesionesService.CrearAsync(sesion);
             await _sesionesService.LimpiarSesionesExpiradasAsync();
@@ -510,7 +511,8 @@ namespace HoneyBack.Controllers
                     FechaExpiracion = DateTime.SpecifyKind(expiresAt, DateTimeKind.Unspecified),
                     FechaCreacion = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
                     Activa = true,
-                    Ipaddress = ip
+                    Ipaddress = ip,
+                    UserAgent = UserAgentRecortado()
                 };
                 await _sesionesService.CrearAsync(sesion);
                 await _sesionesService.LimpiarSesionesExpiradasAsync();
@@ -568,6 +570,12 @@ namespace HoneyBack.Controllers
                 _logger.LogError("Google:ClientId no configurado correctamente en el servidor");
                 return StatusCode(503, new { message = "El servicio de autenticación con Google no está disponible temporalmente" });
             }
+        }
+
+        private string? UserAgentRecortado()
+        {
+            var userAgent = Request.Headers.UserAgent.ToString();
+            return string.IsNullOrWhiteSpace(userAgent) ? null : userAgent[..Math.Min(userAgent.Length, 500)];
         }
 
         private static bool TienePassword(Usuario usuario) =>

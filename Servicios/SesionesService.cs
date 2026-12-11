@@ -36,7 +36,10 @@ namespace HoneyBack.Servicios
         public async Task<IEnumerable<Sesione>> ObtenerPorUsuarioAsync(int usuarioId)
         {
             return await _context.Sesiones
+                .AsNoTracking()
                 .Where(s => s.UsuarioId == usuarioId)
+                .OrderByDescending(s => s.FechaCreacion)
+                .Take(50)
                 .ToListAsync();
         }
 
