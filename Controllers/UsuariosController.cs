@@ -69,28 +69,6 @@ namespace HoneyBack.Controllers
             return Ok(MapToDto(usuario));
         }
 
-        [HttpPost]
-        [AllowAnonymous]
-        public async Task<ActionResult<UsuarioResponseDto>> Crear([FromBody] UsuarioCreateDto usuarioDto)
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-
-            if (await _usuariosService.ExisteEmailAsync(usuarioDto.Email))
-                return Conflict(new { mensaje = "El email ya está registrado" });
-
-            var nuevoUsuario = new Usuario
-            {
-                NombreCompleto = usuarioDto.NombreCompleto,
-                Email = usuarioDto.Email.Trim().ToLower(),
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(usuarioDto.Password),
-                FechaRegistro = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-            };
-
-            var usuarioCreado = await _usuariosService.CrearAsync(nuevoUsuario);
-            return CreatedAtAction(nameof(ObtenerPorId), new { id = usuarioCreado.UsuarioId }, MapToDto(usuarioCreado));
-        }
-
         [HttpPut("{id:int}")]
         public async Task<ActionResult<UsuarioResponseDto>> Actualizar(int id, [FromBody] UsuarioUpdateDto usuarioDto)
         {

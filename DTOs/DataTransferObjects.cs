@@ -3,22 +3,6 @@ using System.ComponentModel.DataAnnotations;
 namespace HoneyBack.DTOs
 {
     // DTOs para Usuario
-    public class UsuarioCreateDto
-    {
-        [Required(ErrorMessage = "El nombre completo es requerido")]
-        [StringLength(255, ErrorMessage = "El nombre no puede exceder 255 caracteres")]
-        public string NombreCompleto { get; set; } = null!;
-
-        [Required(ErrorMessage = "El email es requerido")]
-        [EmailAddress(ErrorMessage = "Email invalido")]
-        [StringLength(255)]
-        public string Email { get; set; } = null!;
-
-        [Required(ErrorMessage = "La contrasena es requerida")]
-        [MinLength(6, ErrorMessage = "La contrasena debe tener al menos 6 caracteres")]
-        public string Password { get; set; } = null!;
-    }
-
     public class UsuarioUpdateDto
     {
         [Required]
@@ -71,6 +55,22 @@ namespace HoneyBack.DTOs
         [Required(ErrorMessage = "El mensaje es requerido")]
         [StringLength(2000, MinimumLength = 10, ErrorMessage = "El mensaje debe tener entre 10 y 2000 caracteres")]
         public string Mensaje { get; set; } = null!;
+
+        // Solo se exige a quien envía sin sesión iniciada.
+        public string? RecaptchaToken { get; set; }
+    }
+
+    public class MensajeContactoResponseDto
+    {
+        public int ContactoId { get; set; }
+        public string Nombre { get; set; } = null!;
+        public string Email { get; set; } = null!;
+        public string Mensaje { get; set; } = null!;
+        public string? Asunto { get; set; }
+        public DateTime FechaEnvio { get; set; }
+        public bool? Leido { get; set; }
+        public string? Respuesta { get; set; }
+        public DateTime? FechaRespuesta { get; set; }
     }
 
     // DTOs para Transacciones

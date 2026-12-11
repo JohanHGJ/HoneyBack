@@ -1,9 +1,11 @@
 using HoneyBack.Data.Seeders;
+using HoneyBack.Extensions;
 using HoneyBack.Middleware;
 using HoneyBack.Models;
 using HoneyBack.Servicios;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -154,7 +156,7 @@ builder.Services.AddAuthorization(options =>
             HoneyBack.Models.RolUsuario.Administrador.ToString()));
 });
 
-// Rate limiting: 5 intentos / 5 min por IP en auth, 100 req / min en API general
+// Rate limiting: 5 intentos / 5 min por IP en auth, 100 req / min por usuario (o por IP sin sesión) en el resto
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -171,21 +173,52 @@ builder.Services.AddRateLimiter(options =>
             new { mensaje = "Demasiadas solicitudes. Intenta de nuevo más tarde." });
     };
 
-    options.AddFixedWindowLimiter("auth", cfg =>
-    {
-        cfg.PermitLimit = 5;
-        cfg.Window = TimeSpan.FromMinutes(5);
-        cfg.QueueLimit = 0;
-        cfg.AutoReplenishment = true;
-    });
+    options.AddPolicy("auth", ctx =>
+        RateLimitPartition.GetFixedWindowLimiter($"ip:{IpCliente(ctx)}", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(5),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
 
-    options.AddFixedWindowLimiter("api", cfg =>
+    // Mismo límite que auth pero en su propia partición, para que enviar mensajes no consuma intentos de login.
+    options.AddPolicy("contacto", ctx =>
+        RateLimitPartition.GetFixedWindowLimiter($"ip:{IpCliente(ctx)}", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(5),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+
+    // Límite general como GlobalLimiter y no como política: RequireRateLimiting sobre MapControllers
+    // reemplaza el [EnableRateLimiting("auth")] de las acciones, mientras que el global se suma a él.
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
     {
-        cfg.PermitLimit = 100;
-        cfg.Window = TimeSpan.FromMinutes(1);
-        cfg.QueueLimit = 0;
-        cfg.AutoReplenishment = true;
+        if (ctx.Request.Path.StartsWithSegments("/health"))
+            return RateLimitPartition.GetNoLimiter("health");
+
+        var userId = ctx.User.GetUserId();
+        var clave = userId.HasValue ? $"usuario:{userId.Value}" : $"ip:{IpCliente(ctx)}";
+        return RateLimitPartition.GetFixedWindowLimiter(clave, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 100,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        });
     });
+});
+
+// Render termina TLS en su proxy: sin esto RemoteIpAddress es la IP del proxy y todos los clientes
+// compartirían la misma partición de límites. Se toma solo el último salto, el que agrega Render.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
 });
 
 // Swagger + Bearer
@@ -311,6 +344,8 @@ else
     app.Logger.LogInformation("Database:ApplyMigrationsAtStartup=false. Se omite la ejecuci�n de migraciones autom�ticas.");
 }
 
+app.UseForwardedHeaders();
+
 // Seguridad: primero los middlewares transversales
 app.UseMiddleware<GlobalExceptionMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();
@@ -323,9 +358,6 @@ if (!app.Environment.IsDevelopment())
 
 // Habilitar CORS
 app.UseCors("AllowAngularApp");
-
-// Rate limiting antes de autenticación
-app.UseRateLimiter();
 
 if (swaggerEnabled)
 {
@@ -359,6 +391,9 @@ app.MapHealthChecks("/health", new HealthCheckOptions
 });
 
 app.UseAuthentication();
+// Después de autenticar para poder particionar por usuario, y antes de autorizar para que
+// las solicitudes sin token también cuenten contra el límite por IP.
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
@@ -373,6 +408,8 @@ if (args.Contains("--seed"))
 }
 
 app.Run();
+
+static string IpCliente(HttpContext ctx) => ctx.Connection.RemoteIpAddress?.ToString() ?? "desconocida";
 
 static string NormalizeNpgsqlConnectionString(string inputConnectionString)
 {

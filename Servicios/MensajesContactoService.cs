@@ -12,9 +12,11 @@ namespace HoneyBack.Servicios
             _context = context;
         }
 
-        public async Task<IEnumerable<MensajesContacto>> ObtenerTodosAsync()
+        public async Task<IEnumerable<MensajesContacto>> ObtenerPorUsuarioAsync(int usuarioId)
         {
             return await _context.MensajesContactos
+                .AsNoTracking()
+                .Where(m => m.UsuarioId == usuarioId)
                 .OrderByDescending(m => m.FechaEnvio)
                 .ToListAsync();
         }

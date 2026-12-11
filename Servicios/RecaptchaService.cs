@@ -12,17 +12,20 @@ namespace HoneyBack.Servicios
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IConfiguration _configuration;
         private readonly ILogger<RecaptchaService> _logger;
+        private readonly IHostEnvironment _environment;
 
         private const string VerifyUrl = "https://www.google.com/recaptcha/api/siteverify";
 
         public RecaptchaService(
             IHttpClientFactory httpClientFactory,
             IConfiguration configuration,
-            ILogger<RecaptchaService> logger)
+            ILogger<RecaptchaService> logger,
+            IHostEnvironment environment)
         {
             _httpClientFactory = httpClientFactory;
             _configuration = configuration;
             _logger = logger;
+            _environment = environment;
         }
 
         public async Task<bool> ValidarTokenAsync(string token)
@@ -30,9 +33,19 @@ namespace HoneyBack.Servicios
             var secretKey = _configuration["Recaptcha:SecretKey"];
             if (string.IsNullOrWhiteSpace(secretKey))
             {
-                _logger.LogWarning("Recaptcha:SecretKey no configurado — validación omitida");
+                var requerido = _configuration.GetValue("Recaptcha:Required", !_environment.IsDevelopment());
+                if (requerido)
+                {
+                    _logger.LogError("Recaptcha:SecretKey no configurado y Recaptcha:Required activo: se rechaza la solicitud");
+                    return false;
+                }
+
+                _logger.LogWarning("Recaptcha:SecretKey no configurado: validación omitida porque Recaptcha:Required está desactivado");
                 return true;
             }
+
+            if (string.IsNullOrWhiteSpace(token))
+                return false;
 
             try
             {
