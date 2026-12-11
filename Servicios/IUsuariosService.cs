@@ -9,7 +9,7 @@ namespace HoneyBack.Servicios
         Task<Usuario?> ObtenerPorEmailAsync(string email);
         Task<Usuario> CrearAsync(Usuario usuario);
         Task<Usuario?> ActualizarAsync(int id, Usuario usuario);
-        Task<bool> EliminarAsync(int id);
+        Task<bool> EliminarCuentaAsync(int id);
         Task<bool> ExisteEmailAsync(string email);
     }
 }

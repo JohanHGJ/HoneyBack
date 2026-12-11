@@ -1,4 +1,3 @@
-using BCrypt.Net;
 using HoneyBack.DTOs;
 using HoneyBack.Extensions;
 using HoneyBack.Models;
@@ -95,10 +94,7 @@ namespace HoneyBack.Controllers
             var actualizado = new Usuario
             {
                 NombreCompleto = usuarioDto.NombreCompleto,
-                Email = usuarioDto.Email.Trim().ToLower(),
-                PasswordHash = string.IsNullOrWhiteSpace(usuarioDto.Password)
-                    ? existente.PasswordHash
-                    : BCrypt.Net.BCrypt.HashPassword(usuarioDto.Password)
+                Email = usuarioDto.Email.Trim().ToLower()
             };
 
             var usuarioActualizado = await _usuariosService.ActualizarAsync(id, actualizado);
@@ -106,23 +102,6 @@ namespace HoneyBack.Controllers
                 return NotFound(new { mensaje = "Usuario no encontrado" });
 
             return Ok(MapToDto(usuarioActualizado));
-        }
-
-        [HttpDelete("{id:int}")]
-        public async Task<ActionResult> Eliminar(int id)
-        {
-            var userId = User.GetUserId();
-            if (!userId.HasValue)
-                return Unauthorized(new { mensaje = "Usuario no autenticado" });
-
-            if (id != userId.Value)
-                return Forbid();
-
-            var eliminado = await _usuariosService.EliminarAsync(id);
-            if (!eliminado)
-                return NotFound(new { mensaje = "Usuario no encontrado" });
-
-            return Ok(new { mensaje = "Usuario eliminado exitosamente" });
         }
 
         private static UsuarioResponseDto MapToDto(Usuario usuario)

@@ -13,9 +13,6 @@ namespace HoneyBack.DTOs
         [EmailAddress]
         [StringLength(255)]
         public string Email { get; set; } = null!;
-
-        [MinLength(6, ErrorMessage = "La contrasena debe tener al menos 6 caracteres")]
-        public string? Password { get; set; }
     }
 
     public class UsuarioResponseDto

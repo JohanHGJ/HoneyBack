@@ -57,15 +57,34 @@ namespace HoneyBack.Servicios
             return usuarioExistente;
         }
 
-        public async Task<bool> EliminarAsync(int id)
+        public async Task<bool> EliminarCuentaAsync(int id)
         {
-            var usuario = await _context.Usuarios.FindAsync(id);
-            if (usuario == null)
-                return false;
+            // Con EnableRetryOnFailure, una transacción manual debe ejecutarse dentro de la estrategia de reintento.
+            var estrategia = _context.Database.CreateExecutionStrategy();
+            return await estrategia.ExecuteAsync(async () =>
+            {
+                await using var transaccion = await _context.Database.BeginTransactionAsync();
 
-            _context.Usuarios.Remove(usuario);
-            await _context.SaveChangesAsync();
-            return true;
+                if (!await _context.Usuarios.AnyAsync(u => u.UsuarioId == id))
+                    return false;
+
+                await _context.Transacciones.Where(t => t.UsuarioId == id).ExecuteDeleteAsync();
+                await _context.MetasAhorros.Where(m => m.UsuarioId == id).ExecuteDeleteAsync();
+                await _context.EntornosPersonales.Where(e => e.UsuarioId == id).ExecuteDeleteAsync();
+                await _context.ConfiguracionesUsuarios.Where(c => c.UsuarioId == id).ExecuteDeleteAsync();
+                await _context.OnboardingUsuarios.Where(o => o.UsuarioId == id).ExecuteDeleteAsync();
+                await _context.Sesiones.Where(s => s.UsuarioId == id).ExecuteDeleteAsync();
+                await _context.RefreshTokens.Where(r => r.UsuarioId == id).ExecuteDeleteAsync();
+                await _context.PasswordResetTokens.Where(p => p.UsuarioId == id).ExecuteDeleteAsync();
+                await _context.RegistrosLogin.Where(r => r.UsuarioId == id).ExecuteDeleteAsync();
+                await _context.MensajesContactos
+                    .Where(m => m.UsuarioId == id)
+                    .ExecuteUpdateAsync(set => set.SetProperty(m => m.UsuarioId, (int?)null));
+                await _context.Usuarios.Where(u => u.UsuarioId == id).ExecuteDeleteAsync();
+
+                await transaccion.CommitAsync();
+                return true;
+            });
         }
 
         public async Task<bool> ExisteEmailAsync(string email)

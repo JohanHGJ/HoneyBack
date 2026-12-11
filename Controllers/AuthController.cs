@@ -143,7 +143,8 @@ namespace HoneyBack.Controllers
                     NombreCompleto = usuario.NombreCompleto,
                     Email = usuario.Email,
                     FechaRegistro = usuario.FechaRegistro,
-                    Rol = usuario.Rol.ToString()
+                    Rol = usuario.Rol.ToString(),
+                    TienePassword = TienePassword(usuario)
                 }
             });
         }
@@ -213,8 +214,42 @@ namespace HoneyBack.Controllers
                 NombreCompleto = usuario.NombreCompleto,
                 Email = usuario.Email,
                 FechaRegistro = usuario.FechaRegistro,
-                Rol = usuario.Rol.ToString()
+                Rol = usuario.Rol.ToString(),
+                TienePassword = TienePassword(usuario)
             });
+        }
+
+        [HttpDelete("cuenta")]
+        [Authorize]
+        [EnableRateLimiting("auth")]
+        public async Task<ActionResult> EliminarCuenta([FromBody] EliminarCuentaDto? request)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(new { message = ObtenerPrimerError(ModelState) });
+
+            var userId = User.GetUserId();
+            if (!userId.HasValue)
+                return Unauthorized(new { message = "Token inválido" });
+
+            var usuario = await _usuariosService.ObtenerPorIdAsync(userId.Value);
+            if (usuario == null)
+                return NotFound(new { message = "Usuario no encontrado" });
+
+            if (TienePassword(usuario))
+            {
+                var password = request?.Password;
+                if (string.IsNullOrEmpty(password) || !BCrypt.Net.BCrypt.Verify(password, usuario.PasswordHash))
+                {
+                    _logger.LogWarning("Eliminación de cuenta rechazada: contraseña incorrecta. usuarioId={UserId}", userId.Value);
+                    return Unauthorized(new { message = "La contraseña es incorrecta" });
+                }
+            }
+
+            await _usuariosService.EliminarCuentaAsync(userId.Value);
+            Response.Cookies.Delete("refresh_token");
+
+            _logger.LogInformation("Cuenta eliminada: usuarioId={UserId}", userId.Value);
+            return NoContent();
         }
 
         [HttpPost("cambiar-password")]
@@ -518,7 +553,8 @@ namespace HoneyBack.Controllers
                         NombreCompleto = usuario.NombreCompleto,
                         Email = usuario.Email,
                         FechaRegistro = usuario.FechaRegistro,
-                        Rol = usuario.Rol.ToString()
+                        Rol = usuario.Rol.ToString(),
+                    TienePassword = TienePassword(usuario)
                     }
                 });
             }

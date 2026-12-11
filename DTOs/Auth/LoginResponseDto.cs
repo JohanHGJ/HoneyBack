@@ -17,5 +17,6 @@ namespace HoneyBack.DTOs.Auth
         public string Email { get; set; } = null!;
         public DateTime FechaRegistro { get; set; }
         public string Rol { get; set; } = null!;
+        public bool TienePassword { get; set; }
     }
 }
