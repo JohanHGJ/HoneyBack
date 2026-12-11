@@ -241,7 +241,7 @@ namespace HoneyBack.Controllers
                 if (string.IsNullOrEmpty(password) || !BCrypt.Net.BCrypt.Verify(password, usuario.PasswordHash))
                 {
                     _logger.LogWarning("Eliminación de cuenta rechazada: contraseña incorrecta. usuarioId={UserId}", userId.Value);
-                    return Unauthorized(new { message = "La contraseña es incorrecta" });
+                    return BadRequest(new { message = "La contraseña es incorrecta" });
                 }
             }
 
@@ -279,7 +279,7 @@ namespace HoneyBack.Controllers
             if (!BCrypt.Net.BCrypt.Verify(request.PasswordActual, usuario.PasswordHash))
             {
                 _logger.LogWarning("Cambio de contraseña fallido: contraseña actual incorrecta. usuarioId={UserId}", userId.Value);
-                return Unauthorized(new { message = "La contraseña actual es incorrecta" });
+                return BadRequest(new { message = "La contraseña actual es incorrecta" });
             }
 
             if (BCrypt.Net.BCrypt.Verify(request.PasswordNueva, usuario.PasswordHash))
