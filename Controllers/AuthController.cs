@@ -29,6 +29,7 @@ namespace HoneyBack.Controllers
 
         private const int TokenExpirationMinutes = 15;
         private static readonly string SpecialChars = "!@#$%^&*()_+-=[]{}|;':\",./<>?";
+        private const string MarcadorCuentaGoogle = "GOOGLE_OAUTH";
 
         public AuthController(
             IUsuariosService usuariosService,
@@ -68,39 +69,25 @@ namespace HoneyBack.Controllers
                 return Unauthorized(new { message = "Credenciales inválidas" });
             }
 
-            bool passwordValida = false;
-            bool requiereMigracion = false;
+            if (!TienePassword(usuario))
+            {
+                _logger.LogWarning("Login con contraseña en cuenta sin hash BCrypt: usuarioId={UserId} ip={IP}", usuario.UsuarioId, ip);
+                return Unauthorized(new
+                {
+                    message = usuario.PasswordHash == MarcadorCuentaGoogle
+                        ? "Esta cuenta inicia sesión con Google"
+                        : "Credenciales inválidas"
+                });
+            }
 
-            try
-            {
-                if (usuario.PasswordHash.StartsWith("$2"))
-                {
-                    passwordValida = BCrypt.Net.BCrypt.Verify(request.Password, usuario.PasswordHash);
-                }
-                else
-                {
-                    passwordValida = usuario.PasswordHash == request.Password;
-                    requiereMigracion = true;
-                }
-            }
-            catch (BCrypt.Net.SaltParseException)
-            {
-                _logger.LogWarning("Hash corrupto (SaltParseException): usuarioId={UserId} ip={IP}", usuario.UsuarioId, ip);
-                passwordValida = usuario.PasswordHash == request.Password;
-                requiereMigracion = true;
-            }
+            // El marcador de cuentas de Google nunca es una contraseña válida, aunque alguna cuenta tenga su hash BCrypt.
+            var passwordValida = request.Password != MarcadorCuentaGoogle
+                && BCrypt.Net.BCrypt.Verify(request.Password, usuario.PasswordHash);
 
             if (!passwordValida)
             {
                 _logger.LogWarning("Login fallido: contraseña inválida usuarioId={UserId} ip={IP}", usuario.UsuarioId, ip);
                 return Unauthorized(new { message = "Credenciales inválidas" });
-            }
-
-            if (requiereMigracion)
-            {
-                _logger.LogInformation("Migrando hash de contraseña a BCrypt: usuarioId={UserId}", usuario.UsuarioId);
-                usuario.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
-                await _usuariosService.ActualizarAsync(usuario.UsuarioId, usuario);
             }
 
             var (token, expiresAt) = _jwtTokenService.Generate(usuario);
@@ -250,6 +237,9 @@ namespace HoneyBack.Controllers
             var usuario = await _usuariosService.ObtenerPorIdAsync(userId.Value);
             if (usuario == null)
                 return NotFound(new { message = "Usuario no encontrado" });
+
+            if (!TienePassword(usuario))
+                return BadRequest(new { message = "Tu cuenta inicia sesión con Google y no tiene contraseña" });
 
             if (!BCrypt.Net.BCrypt.Verify(request.PasswordActual, usuario.PasswordHash))
             {
@@ -452,6 +442,13 @@ namespace HoneyBack.Controllers
 
                 var payload = await GoogleJsonWebSignature.ValidateAsync(request.IdToken, settings);
 
+                // Sin correo verificado, un token de Google podría tomar una cuenta registrada con ese correo.
+                if (!payload.EmailVerified)
+                {
+                    _logger.LogWarning("Google login rechazado: correo no verificado ip={IP}", ip);
+                    return Unauthorized(new { message = "Tu correo de Google no está verificado" });
+                }
+
                 var usuario = await _usuariosService.ObtenerPorEmailAsync(payload.Email);
 
                 if (usuario == null)
@@ -460,7 +457,7 @@ namespace HoneyBack.Controllers
                     {
                         NombreCompleto = payload.Name ?? payload.Email,
                         Email = payload.Email.ToLower().Trim(),
-                        PasswordHash = "GOOGLE_OAUTH",
+                        PasswordHash = MarcadorCuentaGoogle,
                         FechaRegistro = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
                         AvatarUrl = payload.Picture,
                         Activo = true
@@ -536,6 +533,9 @@ namespace HoneyBack.Controllers
                 return StatusCode(503, new { message = "El servicio de autenticación con Google no está disponible temporalmente" });
             }
         }
+
+        private static bool TienePassword(Usuario usuario) =>
+            usuario.PasswordHash.StartsWith("$2");
 
         private static bool EsPasswordSeguro(string password, out string mensaje)
         {
