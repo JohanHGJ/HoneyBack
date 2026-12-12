@@ -14,6 +14,7 @@ API y servicio de analíticas de HoneyBalance, una aplicación web de finanzas p
 **Finanzas personales**
 
 - Transacciones: ingresos y gastos con categoría y fecha, y resumen mensual.
+- Las listas de transacciones, metas y mensajes aceptan `pagina` y `tamano` (máximo 100) y entonces responden `{ items, total, pagina, tamano }`; sin `pagina` devuelven el arreglo completo.
 - Metas de ahorro: objetivo, fecha límite, avance y estado.
 - Entornos personales: resultados guardados de las calculadoras (presupuesto, ahorro por meta, deudas, gastos hormiga, fondo de emergencia y suscripciones).
 - Configuración de la cuenta: tema, moneda y formato de fecha.
@@ -29,6 +30,25 @@ Contabilidad básica de un negocio, separada de las finanzas personales del mism
 - Datos del negocio y formato de moneda.
 
 Los saldos los ajusta el servidor: el cliente nunca envía el saldo resultante de un movimiento. `POST /api/Empresa/importar` recibe, una sola vez por usuario, los datos que la aplicación guardaba en el navegador antes de que existiera esta API.
+
+**Reportes**
+
+`GET /api/Reportes/{tipo}?formato=pdf|xlsx&desde=&hasta=&id=` devuelve el archivo listo para descargar. Los dos formatos salen del mismo modelo de reporte (`Reportes/ReporteDocumento.cs`): un proveedor arma el contenido y un renderizador le da formato, de modo que agregar un formato no toca los proveedores.
+
+| Tipo | Contenido |
+|---|---|
+| `transacciones` | Movimientos del periodo y totales por categoría. Sin fechas, el mes actual |
+| `resumen-mensual` | Ingresos, gastos y balance por mes, con gráfica. Sin fechas, los últimos 12 meses |
+| `metas` | Metas de ahorro con su avance |
+| `empresa` | Cuentas, ingresos, gastos y facturas del negocio en el periodo |
+| `datos` | Exportación completa de la cuenta |
+| `entorno` | Un resultado guardado de una calculadora (`id`) |
+
+`POST /api/Reportes/entorno/{clave}?formato=` genera el reporte de una calculadora con los resultados que envía el navegador, sin guardarlos.
+
+El PDF repite el encabezado de cada tabla al cambiar de página y numera las páginas. En el Excel cada sección es una hoja con una tabla filtrable, los montos y las fechas van con su tipo real y los totales usan `SUBTOTAL`, así que siguen siendo correctos al filtrar. Cada reporte tiene un tope de 10.000 filas y el endpoint admite 20 peticiones por minuto por usuario.
+
+Librerías: [QuestPDF](https://www.questpdf.com) con licencia Community (gratuita por debajo de un millón de dólares de ingresos anuales) y [ClosedXML](https://github.com/ClosedXML/ClosedXML) con licencia MIT.
 
 **Cuenta y administración**
 
@@ -111,7 +131,7 @@ Las pruebas levantan la API completa contra una base real indicada en `HONEY_TES
 HONEY_TEST_DB="<cadena de conexión de prueba>" dotnet test
 ```
 
-Cubren el módulo Empresa (saldos, facturación, importación y aislamiento entre usuarios), el registro sin reCAPTCHA, el aislamiento de transacciones y mensajes, los límites de uso y la eliminación de la cuenta. En GitHub Actions corren en cada push a `main` contra un PostgreSQL 16 temporal.
+Cubren el módulo Empresa (saldos, facturación, importación y aislamiento entre usuarios), el registro sin reCAPTCHA, el aislamiento de transacciones y mensajes, los límites de uso, la eliminación de la cuenta, la paginación y los reportes (tipos de celda y fórmulas del Excel, páginas del PDF y que nadie reciba datos de otro usuario). En GitHub Actions corren en cada push a `main` contra un PostgreSQL 16 temporal.
 
 ## Seguridad
 

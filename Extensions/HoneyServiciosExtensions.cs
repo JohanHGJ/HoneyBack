@@ -2,6 +2,8 @@ using System.Text;
 using System.Threading.RateLimiting;
 using HoneyBack.Data.Seeders;
 using HoneyBack.Models;
+using HoneyBack.Reportes;
+using HoneyBack.Reportes.Proveedores;
 using HoneyBack.Servicios;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -47,6 +49,15 @@ namespace HoneyBack.Extensions
             services.AddScoped<ITransaccionesService, TransaccionesService>();
             services.AddScoped<IEntornosPersonalesService, EntornosPersonalesService>();
             services.AddScoped<IEmpresaService, EmpresaService>();
+            services.AddScoped<IReporteProveedor, TransaccionesReporte>();
+            services.AddScoped<IReporteProveedor, ResumenMensualReporte>();
+            services.AddScoped<IReporteProveedor, MetasReporte>();
+            services.AddScoped<IReporteProveedor, EmpresaReporte>();
+            services.AddScoped<IReporteProveedor, DatosUsuarioReporte>();
+            services.AddScoped<EntornoReporte>();
+            services.AddScoped<IReporteProveedor>(sp => sp.GetRequiredService<EntornoReporte>());
+            services.AddSingleton<IReporteRenderer, PdfReporteRenderer>();
+            services.AddSingleton<IReporteRenderer, ExcelReporteRenderer>();
             services.AddScoped<IOnboardingService, OnboardingService>();
             services.AddScoped<IAdminService, AdminService>();
             services.AddScoped<AnalyticsSeedService>();
@@ -85,6 +96,7 @@ namespace HoneyBack.Extensions
             return services.AddCors(options => options.AddPolicy(PoliticaCors, policy =>
                 policy.WithOrigins(origenes)
                     .WithHeaders("Content-Type", "Authorization", "X-Requested-With")
+                    .WithExposedHeaders("Content-Disposition")
                     .WithMethods("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
                     .AllowCredentials()));
         }
@@ -153,6 +165,9 @@ namespace HoneyBack.Extensions
 
                 // Mismo límite que auth pero en su propia partición, para que enviar mensajes no consuma intentos de login.
                 options.AddPolicy("contacto", ctx => PorIp(ctx, 5, TimeSpan.FromMinutes(5)));
+
+                // Generar un archivo cuesta mucho más que una consulta normal.
+                options.AddPolicy("reportes", ctx => Ventana($"reportes:{ctx.User.GetUserId()?.ToString() ?? IpCliente(ctx)}", 20, TimeSpan.FromMinutes(1)));
 
                 // Límite general como GlobalLimiter y no como política: RequireRateLimiting sobre MapControllers
                 // reemplaza el [EnableRateLimiting("auth")] de las acciones, mientras que el global se suma a él.

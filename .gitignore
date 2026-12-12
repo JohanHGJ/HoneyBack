@@ -373,6 +373,7 @@ FodyWeavers.xsd
 # Capturas de pantalla locales
 capturasPantalla/
 *.png
+!Reportes/logo.png
 
 # Backups de base de datos y migraciones
 backups/
