@@ -1,3 +1,4 @@
+using HoneyBack.DTOs;
 using HoneyBack.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,90 +13,123 @@ namespace HoneyBack.Servicios
             _context = context;
         }
 
-        public async Task<IEnumerable<ConfiguracionesUsuario>> ObtenerTodosAsync()
+        public async Task<ConfiguracionUsuarioResponseDto?> ObtenerPorUsuarioIdAsync(int usuarioId)
         {
-            return await _context.ConfiguracionesUsuarios
-                .Include(c => c.Usuario)
-                .ToListAsync();
+            var configuracion = await DelUsuarioAsync(usuarioId);
+            return configuracion == null ? null : Mapear(configuracion);
         }
 
-        public async Task<ConfiguracionesUsuario?> ObtenerPorIdAsync(int id)
-        {
-            return await _context.ConfiguracionesUsuarios
-                .Include(c => c.Usuario)
-                .FirstOrDefaultAsync(c => c.ConfiguracionId == id);
-        }
+        public async Task<Resultado<ConfiguracionUsuarioResponseDto>> ObtenerPorIdAsync(int usuarioId, int id) =>
+            (await BuscarAsync(usuarioId, id)).Convertir(Mapear);
 
-        public async Task<ConfiguracionesUsuario?> ObtenerPorUsuarioIdAsync(int usuarioId)
+        public async Task<Resultado<ConfiguracionUsuarioResponseDto>> CrearAsync(int usuarioId, ConfiguracionUsuarioCreateDto dto)
         {
-            return await _context.ConfiguracionesUsuarios
-                .FirstOrDefaultAsync(c => c.UsuarioId == usuarioId);
-        }
+            if (await DelUsuarioAsync(usuarioId) != null)
+                return EstadoRecurso.Conflicto;
 
-        public async Task<ConfiguracionesUsuario> CrearAsync(ConfiguracionesUsuario configuracion)
-        {
-            configuracion.FechaCreacion = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
-            configuracion.FechaActualizacion = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
-            configuracion.NotificacionesEmail ??= true;
-            configuracion.NotificacionesPush ??= true;
-            configuracion.Tema ??= "dark";
-            configuracion.Idioma ??= "es";
-            configuracion.Timezone ??= "America/Bogota";
-            configuracion.FormatoFecha ??= "DD/MM/YYYY";
-            configuracion.PrimeraVez ??= true;
-            configuracion.MonedaPreferida ??= "COP";
-            configuracion.EsVeterano ??= false;
+            var ahora = Ahora();
+            var configuracion = new ConfiguracionesUsuario
+            {
+                UsuarioId = usuarioId,
+                NotificacionesEmail = dto.NotificacionesEmail ?? true,
+                NotificacionesPush = dto.NotificacionesPush ?? true,
+                Tema = dto.Tema ?? "dark",
+                Idioma = dto.Idioma ?? "es",
+                Timezone = dto.Timezone ?? "America/Bogota",
+                FormatoFecha = dto.FormatoFecha ?? "DD/MM/YYYY",
+                PrimeraVez = dto.PrimeraVez ?? true,
+                MonedaPreferida = dto.MonedaPreferida ?? "COP",
+                NombreUsuario = dto.NombreUsuario,
+                AvatarUrl = dto.AvatarUrl,
+                EsVeterano = false,
+                FechaCreacion = ahora,
+                FechaActualizacion = ahora
+            };
 
             _context.ConfiguracionesUsuarios.Add(configuracion);
             await _context.SaveChangesAsync();
-            return configuracion;
+            return Mapear(configuracion);
         }
 
-        public async Task<ConfiguracionesUsuario?> ActualizarAsync(int id, ConfiguracionesUsuario configuracion)
+        public async Task<Resultado<ConfiguracionUsuarioResponseDto>> ActualizarAsync(int usuarioId, int id, ConfiguracionUsuarioUpdateDto dto)
         {
-            var configuracionExistente = await _context.ConfiguracionesUsuarios.FindAsync(id);
-            if (configuracionExistente == null)
-                return null;
+            var busqueda = await BuscarAsync(usuarioId, id);
+            if (busqueda.Valor is not { } configuracion)
+                return busqueda.Estado;
 
-            configuracionExistente.NotificacionesEmail = configuracion.NotificacionesEmail ?? configuracionExistente.NotificacionesEmail;
-            configuracionExistente.NotificacionesPush = configuracion.NotificacionesPush ?? configuracionExistente.NotificacionesPush;
-            configuracionExistente.Tema = configuracion.Tema ?? configuracionExistente.Tema;
-            configuracionExistente.Idioma = configuracion.Idioma ?? configuracionExistente.Idioma;
-            configuracionExistente.Timezone = configuracion.Timezone ?? configuracionExistente.Timezone;
-            configuracionExistente.FormatoFecha = configuracion.FormatoFecha ?? configuracionExistente.FormatoFecha;
-            configuracionExistente.PrimeraVez = configuracion.PrimeraVez ?? configuracionExistente.PrimeraVez;
-            configuracionExistente.ConfiguracionPersonalizada = configuracion.ConfiguracionPersonalizada ?? configuracionExistente.ConfiguracionPersonalizada;
-            configuracionExistente.MonedaPreferida = configuracion.MonedaPreferida ?? configuracionExistente.MonedaPreferida;
-            configuracionExistente.NombreUsuario = configuracion.NombreUsuario ?? configuracionExistente.NombreUsuario;
-            configuracionExistente.AvatarUrl = configuracion.AvatarUrl ?? configuracionExistente.AvatarUrl;
-            configuracionExistente.FechaActualizacion = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+            configuracion.NotificacionesEmail = dto.NotificacionesEmail ?? configuracion.NotificacionesEmail;
+            configuracion.NotificacionesPush = dto.NotificacionesPush ?? configuracion.NotificacionesPush;
+            configuracion.Tema = dto.Tema ?? configuracion.Tema;
+            configuracion.Idioma = dto.Idioma ?? configuracion.Idioma;
+            configuracion.Timezone = dto.Timezone ?? configuracion.Timezone;
+            configuracion.FormatoFecha = dto.FormatoFecha ?? configuracion.FormatoFecha;
+            configuracion.PrimeraVez = dto.PrimeraVez ?? configuracion.PrimeraVez;
+            configuracion.ConfiguracionPersonalizada = dto.ConfiguracionPersonalizada ?? configuracion.ConfiguracionPersonalizada;
+            configuracion.MonedaPreferida = dto.MonedaPreferida ?? configuracion.MonedaPreferida;
+            configuracion.NombreUsuario = dto.NombreUsuario ?? configuracion.NombreUsuario;
+            configuracion.AvatarUrl = dto.AvatarUrl ?? configuracion.AvatarUrl;
+            configuracion.FechaActualizacion = Ahora();
 
             await _context.SaveChangesAsync();
-            return configuracionExistente;
+            return Mapear(configuracion);
         }
 
-        public async Task<bool> EliminarAsync(int id)
+        public async Task<EstadoRecurso> EliminarAsync(int usuarioId, int id)
         {
-            var configuracion = await _context.ConfiguracionesUsuarios.FindAsync(id);
-            if (configuracion == null)
-                return false;
+            var busqueda = await BuscarAsync(usuarioId, id);
+            if (busqueda.Valor is not { } configuracion)
+                return busqueda.Estado;
 
             _context.ConfiguracionesUsuarios.Remove(configuracion);
             await _context.SaveChangesAsync();
-            return true;
+            return EstadoRecurso.Correcto;
         }
 
         public async Task<bool> MarcarComoVeterano(int usuarioId)
         {
-            var configuracion = await ObtenerPorUsuarioIdAsync(usuarioId);
+            var configuracion = await DelUsuarioAsync(usuarioId);
             if (configuracion == null)
                 return false;
 
             configuracion.PrimeraVez = false;
             configuracion.EsVeterano = true;
-            configuracion.FechaActualizacion = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+            configuracion.FechaActualizacion = Ahora();
             await _context.SaveChangesAsync();
             return true;
         }
+
+        private static DateTime Ahora() => DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+
+        private Task<ConfiguracionesUsuario?> DelUsuarioAsync(int usuarioId) =>
+            _context.ConfiguracionesUsuarios.FirstOrDefaultAsync(c => c.UsuarioId == usuarioId);
+
+        private async Task<Resultado<ConfiguracionesUsuario>> BuscarAsync(int usuarioId, int id)
+        {
+            var configuracion = await _context.ConfiguracionesUsuarios.FindAsync(id);
+            if (configuracion == null)
+                return EstadoRecurso.NoEncontrado;
+
+            return configuracion.UsuarioId == usuarioId ? configuracion : EstadoRecurso.Ajeno;
+        }
+
+        private static ConfiguracionUsuarioResponseDto Mapear(ConfiguracionesUsuario configuracion) => new()
+        {
+            ConfiguracionId = configuracion.ConfiguracionId,
+            UsuarioId = configuracion.UsuarioId,
+            NotificacionesEmail = configuracion.NotificacionesEmail ?? true,
+            NotificacionesPush = configuracion.NotificacionesPush ?? true,
+            Tema = configuracion.Tema ?? "dark",
+            Idioma = configuracion.Idioma ?? "es",
+            Timezone = configuracion.Timezone ?? "America/Bogota",
+            FormatoFecha = configuracion.FormatoFecha ?? "DD/MM/YYYY",
+            PrimeraVez = configuracion.PrimeraVez ?? true,
+            ConfiguracionPersonalizada = configuracion.ConfiguracionPersonalizada,
+            FechaActualizacion = configuracion.FechaActualizacion ?? Ahora(),
+            FechaCreacion = configuracion.FechaCreacion,
+            MonedaPreferida = configuracion.MonedaPreferida ?? "COP",
+            NombreUsuario = configuracion.NombreUsuario,
+            AvatarUrl = configuracion.AvatarUrl,
+            EsVeterano = configuracion.EsVeterano ?? false
+        };
     }
 }

@@ -21,9 +21,9 @@ public partial class HoneyBalanceDbContext : DbContext
 
     public virtual DbSet<MetasAhorro> MetasAhorros { get; set; }
 
-    public virtual DbSet<Sesione> Sesiones { get; set; }
+    public virtual DbSet<Sesion> Sesiones { get; set; }
 
-    public virtual DbSet<Transaccione> Transacciones { get; set; }
+    public virtual DbSet<Transaccion> Transacciones { get; set; }
 
     public virtual DbSet<Usuario> Usuarios { get; set; }
 
@@ -160,9 +160,11 @@ public partial class HoneyBalanceDbContext : DbContext
                 .HasConstraintName("FK_Metas_Usuarios");
         });
 
-        modelBuilder.Entity<Sesione>(entity =>
+        modelBuilder.Entity<Sesion>(entity =>
         {
             entity.HasKey(e => e.SesionId).HasName("PK__Sesiones__52FD7C0689AF3185");
+
+            entity.ToTable("Sesiones");
 
             entity.HasIndex(e => e.TokenSesion, "UQ__Sesiones__567B1115B8F65C64").IsUnique();
 
@@ -185,7 +187,7 @@ public partial class HoneyBalanceDbContext : DbContext
                 .HasConstraintName("FK_Sesiones_UsuarioID");
         });
 
-        modelBuilder.Entity<Transaccione>(entity =>
+        modelBuilder.Entity<Transaccion>(entity =>
         {
             entity.HasKey(e => e.TransaccionId).HasName("PK_Transacciones");
 
@@ -197,11 +199,15 @@ public partial class HoneyBalanceDbContext : DbContext
 
             entity.HasIndex(e => e.Tipo, "IDX_Transacciones_Tipo");
 
+            entity.HasIndex(e => new { e.UsuarioId, e.Fecha }, "IDX_Transacciones_Usuario_Fecha");
+
             entity.Property(e => e.TransaccionId).HasColumnName("TransaccionID");
             entity.Property(e => e.UsuarioId).HasColumnName("UsuarioID");
             entity.Property(e => e.Nombre).HasMaxLength(200);
             entity.Property(e => e.Monto).HasColumnType("decimal(15, 2)");
-            entity.Property(e => e.Tipo).HasMaxLength(20);
+            entity.Property(e => e.Tipo)
+                .HasMaxLength(20)
+                .HasConversion(tipo => tipo.ATexto(), texto => TipoTransaccionTexto.DesdeBase(texto));
             entity.Property(e => e.Categoria).HasMaxLength(50);
             entity.Property(e => e.FechaCreacion)
                 .HasDefaultValueSql("now()")

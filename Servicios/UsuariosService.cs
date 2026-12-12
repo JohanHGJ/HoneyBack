@@ -1,3 +1,4 @@
+using HoneyBack.DTOs;
 using HoneyBack.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,49 +13,39 @@ namespace HoneyBack.Servicios
             _context = context;
         }
 
-        public async Task<IEnumerable<Usuario>> ObtenerTodosAsync()
+        public async Task<UsuarioResponseDto?> ObtenerPorIdAsync(int id)
         {
-            return await _context.Usuarios.ToListAsync();
+            var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.UsuarioId == id);
+            return usuario == null ? null : Mapear(usuario);
         }
 
-        public async Task<Usuario?> ObtenerPorIdAsync(int id)
-        {
-            return await _context.Usuarios
-                .FirstOrDefaultAsync(u => u.UsuarioId == id);
-        }
-
-        public async Task<Usuario?> ObtenerPorEmailAsync(string email)
+        public async Task<Resultado<UsuarioResponseDto>> ObtenerPorEmailAsync(int usuarioId, string email)
         {
             if (string.IsNullOrWhiteSpace(email))
-                return null;
+                return EstadoRecurso.NoEncontrado;
 
             var normalizedEmail = email.Trim().ToLower();
-            return await _context.Usuarios
-                .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
+            var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
+            if (usuario == null)
+                return EstadoRecurso.NoEncontrado;
+
+            return usuario.UsuarioId == usuarioId ? Mapear(usuario) : EstadoRecurso.Ajeno;
         }
 
-        public async Task<Usuario> CrearAsync(Usuario usuario)
+        public async Task<Resultado<UsuarioResponseDto>> ActualizarAsync(int id, UsuarioUpdateDto dto)
         {
-            usuario.FechaRegistro = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
-            _context.Usuarios.Add(usuario);
-            await _context.SaveChangesAsync();
-            return usuario;
-        }
+            var usuario = await _context.Usuarios.FindAsync(id);
+            if (usuario == null)
+                return EstadoRecurso.NoEncontrado;
 
-        public async Task<Usuario?> ActualizarAsync(int id, Usuario usuario)
-        {
-            var usuarioExistente = await _context.Usuarios.FindAsync(id);
-            if (usuarioExistente == null)
-                return null;
+            if (!string.Equals(usuario.Email, dto.Email, StringComparison.OrdinalIgnoreCase) && await ExisteEmailAsync(dto.Email))
+                return EstadoRecurso.Conflicto;
 
-            usuarioExistente.NombreCompleto = usuario.NombreCompleto;
-            usuarioExistente.Email = usuario.Email;
-            
-            if (!string.IsNullOrEmpty(usuario.PasswordHash))
-                usuarioExistente.PasswordHash = usuario.PasswordHash;
+            usuario.NombreCompleto = dto.NombreCompleto;
+            usuario.Email = dto.Email.Trim().ToLower();
 
             await _context.SaveChangesAsync();
-            return usuarioExistente;
+            return Mapear(usuario);
         }
 
         public async Task<bool> EliminarCuentaAsync(int id)
@@ -92,7 +83,7 @@ namespace HoneyBack.Servicios
             });
         }
 
-        public async Task<bool> ExisteEmailAsync(string email)
+        private async Task<bool> ExisteEmailAsync(string email)
         {
             if (string.IsNullOrWhiteSpace(email))
                 return false;
@@ -100,5 +91,13 @@ namespace HoneyBack.Servicios
             var normalizedEmail = email.Trim().ToLower();
             return await _context.Usuarios.AnyAsync(u => u.Email.ToLower() == normalizedEmail);
         }
+
+        private static UsuarioResponseDto Mapear(Usuario usuario) => new()
+        {
+            UsuarioId = usuario.UsuarioId,
+            NombreCompleto = usuario.NombreCompleto,
+            Email = usuario.Email,
+            FechaRegistro = usuario.FechaRegistro
+        };
     }
 }

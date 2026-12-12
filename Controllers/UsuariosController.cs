@@ -1,6 +1,5 @@
 using HoneyBack.DTOs;
 using HoneyBack.Extensions;
-using HoneyBack.Models;
 using HoneyBack.Servicios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,53 +18,39 @@ namespace HoneyBack.Controllers
             _usuariosService = usuariosService;
         }
 
+        private int UsuarioId => User.GetUserIdRequired();
+
         [HttpGet]
         public async Task<ActionResult<IEnumerable<UsuarioResponseDto>>> ObtenerTodos()
         {
-            var userId = User.GetUserId();
-            if (!userId.HasValue)
-                return Unauthorized(new { mensaje = "Usuario no autenticado" });
-
             // Sin roles de administrador, exponemos solo el perfil del usuario autenticado.
-            var usuario = await _usuariosService.ObtenerPorIdAsync(userId.Value);
-            if (usuario == null)
-                return Ok(Array.Empty<UsuarioResponseDto>());
-
-            return Ok(new[] { MapToDto(usuario) });
+            var usuario = await _usuariosService.ObtenerPorIdAsync(UsuarioId);
+            return Ok(usuario == null ? Array.Empty<UsuarioResponseDto>() : new[] { usuario });
         }
 
         [HttpGet("{id:int}")]
         public async Task<ActionResult<UsuarioResponseDto>> ObtenerPorId(int id)
         {
-            var userId = User.GetUserId();
-            if (!userId.HasValue)
-                return Unauthorized(new { mensaje = "Usuario no autenticado" });
-
-            if (id != userId.Value)
+            if (id != UsuarioId)
                 return Forbid();
 
             var usuario = await _usuariosService.ObtenerPorIdAsync(id);
             if (usuario == null)
-                return NotFound(new { mensaje = "Usuario no encontrado" });
+                return NoEncontrado();
 
-            return Ok(MapToDto(usuario));
+            return Ok(usuario);
         }
 
         [HttpGet("email/{email}")]
         public async Task<ActionResult<UsuarioResponseDto>> ObtenerPorEmail(string email)
         {
-            var userId = User.GetUserId();
-            if (!userId.HasValue)
-                return Unauthorized(new { mensaje = "Usuario no autenticado" });
-
-            var usuario = await _usuariosService.ObtenerPorEmailAsync(email);
-            if (usuario == null)
-                return NotFound(new { mensaje = "Usuario no encontrado" });
-
-            if (usuario.UsuarioId != userId.Value)
-                return Forbid();
-
-            return Ok(MapToDto(usuario));
+            var resultado = await _usuariosService.ObtenerPorEmailAsync(UsuarioId, email);
+            return resultado.Estado switch
+            {
+                EstadoRecurso.NoEncontrado => NoEncontrado(),
+                EstadoRecurso.Ajeno => Forbid(),
+                _ => Ok(resultado.Valor)
+            };
         }
 
         [HttpPut("{id:int}")]
@@ -74,45 +59,18 @@ namespace HoneyBack.Controllers
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            var userId = User.GetUserId();
-            if (!userId.HasValue)
-                return Unauthorized(new { mensaje = "Usuario no autenticado" });
-
-            if (id != userId.Value)
+            if (id != UsuarioId)
                 return Forbid();
 
-            var existente = await _usuariosService.ObtenerPorIdAsync(id);
-            if (existente == null)
-                return NotFound(new { mensaje = "Usuario no encontrado" });
-
-            if (!string.Equals(existente.Email, usuarioDto.Email, StringComparison.OrdinalIgnoreCase) &&
-                await _usuariosService.ExisteEmailAsync(usuarioDto.Email))
+            var resultado = await _usuariosService.ActualizarAsync(id, usuarioDto);
+            return resultado.Estado switch
             {
-                return Conflict(new { mensaje = "El email ya está registrado por otro usuario" });
-            }
-
-            var actualizado = new Usuario
-            {
-                NombreCompleto = usuarioDto.NombreCompleto,
-                Email = usuarioDto.Email.Trim().ToLower()
-            };
-
-            var usuarioActualizado = await _usuariosService.ActualizarAsync(id, actualizado);
-            if (usuarioActualizado == null)
-                return NotFound(new { mensaje = "Usuario no encontrado" });
-
-            return Ok(MapToDto(usuarioActualizado));
-        }
-
-        private static UsuarioResponseDto MapToDto(Usuario usuario)
-        {
-            return new UsuarioResponseDto
-            {
-                UsuarioId = usuario.UsuarioId,
-                NombreCompleto = usuario.NombreCompleto,
-                Email = usuario.Email,
-                FechaRegistro = usuario.FechaRegistro
+                EstadoRecurso.NoEncontrado => NoEncontrado(),
+                EstadoRecurso.Conflicto => Conflict(new { mensaje = "El email ya está registrado por otro usuario" }),
+                _ => Ok(resultado.Valor)
             };
         }
+
+        private NotFoundObjectResult NoEncontrado() => NotFound(new { mensaje = "Usuario no encontrado" });
     }
 }

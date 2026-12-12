@@ -256,7 +256,7 @@ namespace HoneyBack.Data.Seeders
                 // Pesos por mes: simula estacionalidad (dic y ene tienen más gastos)
                 int[] pesosMes = [3, 2, 3, 4, 4, 5, 4, 4, 4, 5, 4, 6];
 
-                var transacciones = new List<Transaccione>();
+                var transacciones = new List<Transaccion>();
                 foreach (var u in usuarios)
                 {
                     int numTx = rng.Next(20, 61);
@@ -270,11 +270,11 @@ namespace HoneyBack.Data.Seeders
                         if (esGasto)
                         {
                             var cat = GastosCatalogo[rng.Next(GastosCatalogo.Length)];
-                            transacciones.Add(new Transaccione
+                            transacciones.Add(new Transaccion
                             {
                                 UsuarioId = u.UsuarioId,
                                 Nombre = cat.Nombre,
-                                Tipo = "gasto",
+                                Tipo = TipoTransaccion.Gasto,
                                 Categoria = cat.Categoria,
                                 Monto = Math.Round(cat.Min + (decimal)rng.NextDouble() * (cat.Max - cat.Min), 0),
                                 Fecha = fecha,
@@ -284,11 +284,11 @@ namespace HoneyBack.Data.Seeders
                         else
                         {
                             var cat = IngresosCatalogo[rng.Next(IngresosCatalogo.Length)];
-                            transacciones.Add(new Transaccione
+                            transacciones.Add(new Transaccion
                             {
                                 UsuarioId = u.UsuarioId,
                                 Nombre = cat.Nombre,
-                                Tipo = "ingreso",
+                                Tipo = TipoTransaccion.Ingreso,
                                 Categoria = cat.Categoria,
                                 Monto = Math.Round(cat.Min + (decimal)rng.NextDouble() * (cat.Max - cat.Min), 0),
                                 Fecha = fecha,
@@ -336,7 +336,7 @@ namespace HoneyBack.Data.Seeders
 
                 // ─── 7. SESIONES (para AVG session analytics) ─────────────────
                 // Duraciones realistas: normal centrada en ~18 min (5-45 min)
-                var sesiones = new List<Sesione>();
+                var sesiones = new List<Sesion>();
                 foreach (var u in usuarios)
                 {
                     int numSesiones = rng.Next(3, 9);
@@ -349,7 +349,7 @@ namespace HoneyBack.Data.Seeders
                         var duracionMin = 5 + (int)(Math.Abs(rng.NextDouble() + rng.NextDouble() - 1) * 40);
                         var fin = inicio.AddMinutes(duracionMin);
 
-                        sesiones.Add(new Sesione
+                        sesiones.Add(new Sesion
                         {
                             UsuarioId = u.UsuarioId,
                             TokenSesion = Guid.NewGuid().ToString(),

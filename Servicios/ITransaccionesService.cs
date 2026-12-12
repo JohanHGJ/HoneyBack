@@ -1,19 +1,19 @@
+using HoneyBack.DTOs;
 using HoneyBack.Models;
 
 namespace HoneyBack.Servicios
 {
     public interface ITransaccionesService
     {
-        Task<IEnumerable<Transaccione>> ObtenerTodosAsync();
-        Task<Transaccione?> ObtenerPorIdAsync(int id);
-        Task<IEnumerable<Transaccione>> ObtenerPorUsuarioAsync(int usuarioId);
-        Task<IEnumerable<Transaccione>> ObtenerPorUsuarioYFechaAsync(int usuarioId, DateOnly fechaInicio, DateOnly fechaFin);
-        Task<IEnumerable<Transaccione>> ObtenerPorUsuarioYTipoAsync(int usuarioId, string tipo);
-        Task<IEnumerable<Transaccione>> ObtenerPorUsuarioYCategoriaAsync(int usuarioId, string categoria);
-        Task<Transaccione> CrearAsync(Transaccione transaccion);
-        Task<Transaccione?> ActualizarAsync(int id, Transaccione transaccion);
-        Task<bool> EliminarAsync(int id);
-        Task<decimal> ObtenerTotalIngresosPorUsuarioAsync(int usuarioId, int anio, int mes);
-        Task<decimal> ObtenerTotalGastosPorUsuarioAsync(int usuarioId, int anio, int mes);
+        Task<List<TransaccionResponseDto>> ObtenerPorUsuarioAsync(int usuarioId);
+        Task<PaginaDto<TransaccionResponseDto>> ObtenerPaginaAsync(int usuarioId, int pagina, int? tamano);
+        Task<Resultado<TransaccionResponseDto>> ObtenerPorIdAsync(int usuarioId, int id);
+        Task<List<TransaccionResponseDto>> ObtenerPorUsuarioYFechaAsync(int usuarioId, DateOnly fechaInicio, DateOnly fechaFin);
+        Task<List<TransaccionResponseDto>> ObtenerPorUsuarioYTipoAsync(int usuarioId, TipoTransaccion tipo);
+        Task<List<TransaccionResponseDto>> ObtenerPorUsuarioYCategoriaAsync(int usuarioId, string categoria);
+        Task<TransaccionResponseDto> CrearAsync(int usuarioId, TransaccionCreateDto dto);
+        Task<Resultado<TransaccionResponseDto>> ActualizarAsync(int usuarioId, int id, TransaccionUpdateDto dto);
+        Task<EstadoRecurso> EliminarAsync(int usuarioId, int id);
+        Task<decimal> ObtenerTotalAsync(int usuarioId, TipoTransaccion tipo, int anio, int mes);
     }
 }

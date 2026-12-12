@@ -760,7 +760,7 @@ namespace HoneyBack.Migrations
                     b.ToTable("RegistrosLogin", (string)null);
                 });
 
-            modelBuilder.Entity("HoneyBack.Models.Sesione", b =>
+            modelBuilder.Entity("HoneyBack.Models.Sesion", b =>
                 {
                     b.Property<long>("SesionId")
                         .ValueGeneratedOnAdd()
@@ -808,10 +808,10 @@ namespace HoneyBack.Migrations
                     b.HasIndex(new[] { "TokenSesion" }, "UQ__Sesiones__567B1115B8F65C64")
                         .IsUnique();
 
-                    b.ToTable("Sesiones");
+                    b.ToTable("Sesiones", (string)null);
                 });
 
-            modelBuilder.Entity("HoneyBack.Models.Transaccione", b =>
+            modelBuilder.Entity("HoneyBack.Models.Transaccion", b =>
                 {
                     b.Property<int>("TransaccionId")
                         .ValueGeneratedOnAdd()
@@ -857,6 +857,8 @@ namespace HoneyBack.Migrations
                     b.HasIndex(new[] { "Tipo" }, "IDX_Transacciones_Tipo");
 
                     b.HasIndex(new[] { "UsuarioId" }, "IDX_Transacciones_Usuario");
+
+                    b.HasIndex(new[] { "UsuarioId", "Fecha" }, "IDX_Transacciones_Usuario_Fecha");
 
                     b.ToTable("Transacciones", (string)null);
                 });
@@ -1108,7 +1110,7 @@ namespace HoneyBack.Migrations
                     b.Navigation("Usuario");
                 });
 
-            modelBuilder.Entity("HoneyBack.Models.Sesione", b =>
+            modelBuilder.Entity("HoneyBack.Models.Sesion", b =>
                 {
                     b.HasOne("HoneyBack.Models.Usuario", "Usuario")
                         .WithMany("Sesiones")
@@ -1119,7 +1121,7 @@ namespace HoneyBack.Migrations
                     b.Navigation("Usuario");
                 });
 
-            modelBuilder.Entity("HoneyBack.Models.Transaccione", b =>
+            modelBuilder.Entity("HoneyBack.Models.Transaccion", b =>
                 {
                     b.HasOne("HoneyBack.Models.Usuario", "Usuario")
                         .WithMany("Transacciones")

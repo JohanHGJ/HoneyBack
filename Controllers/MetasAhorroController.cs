@@ -1,4 +1,4 @@
-using HoneyBack.Models;
+using System.ComponentModel.DataAnnotations;
 using HoneyBack.Servicios;
 using HoneyBack.DTOs;
 using HoneyBack.Extensions;
@@ -20,14 +20,18 @@ namespace HoneyBack.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<MetaAhorroResponseDto>>> ObtenerMisMetas()
+        public async Task<ActionResult<IEnumerable<MetaAhorroResponseDto>>> ObtenerMisMetas(
+            [FromQuery, Range(1, int.MaxValue, ErrorMessage = "pagina debe ser mayor o igual a 1")] int? pagina,
+            [FromQuery] int? tamano)
         {
             var userId = User.GetUserId();
             if (!userId.HasValue)
                 return Unauthorized(new { message = "Usuario no autenticado" });
 
-            var metas = await _metasService.ObtenerPorUsuarioAsync(userId.Value);
-            return Ok(metas.Select(MapToDto));
+            if (pagina.HasValue)
+                return Ok(await _metasService.ObtenerPaginaAsync(userId.Value, pagina.Value, tamano));
+
+            return Ok(await _metasService.ObtenerPorUsuarioAsync(userId.Value));
         }
 
         [HttpGet("{id}")]
@@ -37,14 +41,8 @@ namespace HoneyBack.Controllers
             if (!userId.HasValue)
                 return Unauthorized(new { message = "Usuario no autenticado" });
 
-            var meta = await _metasService.ObtenerPorIdAsync(id);
-            if (meta == null)
-                return NotFound(new { message = "Meta no encontrada" });
-
-            if (meta.UsuarioId != userId.Value)
-                return Forbid();
-
-            return Ok(MapToDto(meta));
+            var resultado = await _metasService.ObtenerPorIdAsync(userId.Value, id);
+            return Rechazo(resultado.Estado) ?? Ok(resultado.Valor);
         }
 
         [HttpGet("usuario/{usuarioId}")]
@@ -57,8 +55,7 @@ namespace HoneyBack.Controllers
             if (usuarioId != tokenUserId.Value)
                 return Forbid();
 
-            var metas = await _metasService.ObtenerPorUsuarioAsync(usuarioId);
-            return Ok(metas.Select(MapToDto));
+            return Ok(await _metasService.ObtenerPorUsuarioAsync(usuarioId));
         }
 
         [HttpGet("usuario/{usuarioId}/activas")]
@@ -71,8 +68,7 @@ namespace HoneyBack.Controllers
             if (usuarioId != tokenUserId.Value)
                 return Forbid();
 
-            var metas = await _metasService.ObtenerActivasPorUsuarioAsync(usuarioId);
-            return Ok(metas.Select(MapToDto));
+            return Ok(await _metasService.ObtenerActivasPorUsuarioAsync(usuarioId));
         }
 
         [HttpGet("usuario/{usuarioId}/completadas")]
@@ -85,8 +81,7 @@ namespace HoneyBack.Controllers
             if (usuarioId != tokenUserId.Value)
                 return Forbid();
 
-            var metas = await _metasService.ObtenerCompletadasPorUsuarioAsync(usuarioId);
-            return Ok(metas.Select(MapToDto));
+            return Ok(await _metasService.ObtenerCompletadasPorUsuarioAsync(usuarioId));
         }
 
         [HttpPost]
@@ -99,22 +94,8 @@ namespace HoneyBack.Controllers
             if (!userId.HasValue)
                 return Unauthorized(new { message = "Usuario no autenticado" });
 
-            var meta = new MetasAhorro
-            {
-                UsuarioId = userId.Value,
-                Nombre = metaDto.Nombre,
-                Descripcion = metaDto.Descripcion,
-                Categoria = metaDto.Categoria ?? "otro",
-                MontoObjetivo = metaDto.MontoObjetivo,
-                MontoActual = metaDto.MontoActual ?? 0,
-                FechaObjetivo = metaDto.FechaObjetivo,
-                Color = metaDto.Color ?? "#FFD8A9",
-                Icono = metaDto.Icono,
-                Prioridad = metaDto.Prioridad ?? 0
-            };
-
-            var metaCreada = await _metasService.CrearAsync(meta);
-            return CreatedAtAction(nameof(ObtenerPorId), new { id = metaCreada.MetaId }, MapToDto(metaCreada));
+            var creada = await _metasService.CrearAsync(userId.Value, metaDto);
+            return CreatedAtAction(nameof(ObtenerPorId), new { id = creada.MetaId }, creada);
         }
 
         [HttpPut("{id}")]
@@ -127,30 +108,8 @@ namespace HoneyBack.Controllers
             if (!userId.HasValue)
                 return Unauthorized(new { message = "Usuario no autenticado" });
 
-            var metaExistente = await _metasService.ObtenerPorIdAsync(id);
-            if (metaExistente == null)
-                return NotFound(new { message = "Meta no encontrada" });
-
-            if (metaExistente.UsuarioId != userId.Value)
-                return Forbid();
-
-            var meta = new MetasAhorro
-            {
-                Nombre = metaDto.Nombre,
-                Descripcion = metaDto.Descripcion,
-                Categoria = metaDto.Categoria ?? "otro",
-                MontoObjetivo = metaDto.MontoObjetivo,
-                MontoActual = metaDto.MontoActual,
-                FechaObjetivo = metaDto.FechaObjetivo,
-                Color = metaDto.Color,
-                Icono = metaDto.Icono,
-                Prioridad = metaDto.Prioridad,
-                Activa = metaDto.Activa,
-                Completada = metaDto.Completada
-            };
-
-            var metaActualizada = await _metasService.ActualizarAsync(id, meta);
-            return Ok(MapToDto(metaActualizada!));
+            var resultado = await _metasService.ActualizarAsync(userId.Value, id, metaDto);
+            return Rechazo(resultado.Estado) ?? Ok(resultado.Valor);
         }
 
         [HttpPatch("{id}/monto")]
@@ -163,15 +122,8 @@ namespace HoneyBack.Controllers
             if (!userId.HasValue)
                 return Unauthorized(new { message = "Usuario no autenticado" });
 
-            var metaExistente = await _metasService.ObtenerPorIdAsync(id);
-            if (metaExistente == null)
-                return NotFound(new { message = "Meta no encontrada" });
-
-            if (metaExistente.UsuarioId != userId.Value)
-                return Forbid();
-
-            var metaActualizada = await _metasService.ActualizarMontoAsync(id, nuevoMonto);
-            return Ok(MapToDto(metaActualizada!));
+            var resultado = await _metasService.ActualizarMontoAsync(userId.Value, id, nuevoMonto);
+            return Rechazo(resultado.Estado) ?? Ok(resultado.Valor);
         }
 
         [HttpPost("{id}/completar")]
@@ -181,18 +133,8 @@ namespace HoneyBack.Controllers
             if (!userId.HasValue)
                 return Unauthorized(new { message = "Usuario no autenticado" });
 
-            var meta = await _metasService.ObtenerPorIdAsync(id);
-            if (meta == null)
-                return NotFound(new { message = "Meta no encontrada" });
-
-            if (meta.UsuarioId != userId.Value)
-                return Forbid();
-
-            var resultado = await _metasService.MarcarComoCompletadaAsync(id);
-            if (!resultado)
-                return NotFound(new { message = "Meta no encontrada" });
-
-            return Ok(new { message = "Meta marcada como completada exitosamente" });
+            return Rechazo(await _metasService.MarcarComoCompletadaAsync(userId.Value, id))
+                ?? Ok(new { message = "Meta marcada como completada exitosamente" });
         }
 
         [HttpDelete("{id}")]
@@ -202,34 +144,15 @@ namespace HoneyBack.Controllers
             if (!userId.HasValue)
                 return Unauthorized(new { message = "Usuario no autenticado" });
 
-            var meta = await _metasService.ObtenerPorIdAsync(id);
-            if (meta == null)
-                return NotFound(new { message = "Meta no encontrada" });
-
-            if (meta.UsuarioId != userId.Value)
-                return Forbid();
-
-            await _metasService.EliminarAsync(id);
-            return Ok(new { message = "Meta eliminada exitosamente" });
+            return Rechazo(await _metasService.EliminarAsync(userId.Value, id))
+                ?? Ok(new { message = "Meta eliminada exitosamente" });
         }
 
-        private static MetaAhorroResponseDto MapToDto(MetasAhorro meta) => new()
+        private ActionResult? Rechazo(EstadoRecurso estado) => estado switch
         {
-            MetaId = meta.MetaId,
-            UsuarioId = meta.UsuarioId,
-            Nombre = meta.Nombre,
-            Descripcion = meta.Descripcion,
-            Categoria = meta.Categoria ?? "otro",
-            MontoObjetivo = meta.MontoObjetivo,
-            MontoActual = meta.MontoActual ?? 0,
-            FechaInicio = meta.FechaInicio,
-            FechaObjetivo = meta.FechaObjetivo,
-            FechaCompletada = meta.FechaCompletada,
-            Color = meta.Color,
-            Icono = meta.Icono,
-            Prioridad = meta.Prioridad,
-            Activa = meta.Activa,
-            Completada = meta.Completada
+            EstadoRecurso.NoEncontrado => NotFound(new { message = "Meta no encontrada" }),
+            EstadoRecurso.Ajeno => Forbid(),
+            _ => null
         };
     }
 }

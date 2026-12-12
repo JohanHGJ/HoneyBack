@@ -2,7 +2,7 @@ using System;
 
 namespace HoneyBack.Models;
 
-public partial class Transaccione
+public partial class Transaccion
 {
     public int TransaccionId { get; set; }
 
@@ -12,7 +12,7 @@ public partial class Transaccione
 
     public decimal Monto { get; set; }
 
-    public string Tipo { get; set; } = null!; // "ingreso" o "gasto"
+    public TipoTransaccion Tipo { get; set; }
 
     public DateOnly Fecha { get; set; }
 

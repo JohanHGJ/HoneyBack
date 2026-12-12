@@ -1,5 +1,5 @@
+using System.ComponentModel.DataAnnotations;
 using HoneyBack.DTOs;
-using HoneyBack.Models;
 using HoneyBack.Servicios;
 using HoneyBack.Extensions;
 using Microsoft.AspNetCore.Authorization;
@@ -14,49 +14,30 @@ namespace HoneyBack.Controllers
     public class MensajesContactoController : ControllerBase
     {
         private readonly IMensajesContactoService _mensajesService;
-        private readonly IEmailService _emailService;
-        private readonly IRecaptchaService _recaptchaService;
-        private readonly ILogger<MensajesContactoController> _logger;
 
-        public MensajesContactoController(
-            IMensajesContactoService mensajesService,
-            IEmailService emailService,
-            IRecaptchaService recaptchaService,
-            ILogger<MensajesContactoController> logger)
+        public MensajesContactoController(IMensajesContactoService mensajesService)
         {
             _mensajesService = mensajesService;
-            _emailService = emailService;
-            _recaptchaService = recaptchaService;
-            _logger = logger;
         }
 
-        [HttpGet]
-        public async Task<ActionResult<IEnumerable<MensajeContactoResponseDto>>> ObtenerTodos()
-        {
-            var userId = User.GetUserId();
-            if (!userId.HasValue)
-                return Unauthorized(new { mensaje = "Usuario no autenticado" });
+        private int UsuarioId => User.GetUserIdRequired();
 
-            var mensajes = await _mensajesService.ObtenerPorUsuarioAsync(userId.Value);
-            return Ok(mensajes.Select(MapToDto));
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<MensajeContactoResponseDto>>> ObtenerTodos(
+            [FromQuery, Range(1, int.MaxValue, ErrorMessage = "pagina debe ser mayor o igual a 1")] int? pagina,
+            [FromQuery] int? tamano)
+        {
+            if (pagina.HasValue)
+                return Ok(await _mensajesService.ObtenerPaginaAsync(UsuarioId, pagina.Value, tamano));
+
+            return Ok(await _mensajesService.ObtenerPorUsuarioAsync(UsuarioId));
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<MensajeContactoResponseDto>> ObtenerPorId(int id)
         {
-            var userId = User.GetUserId();
-            if (!userId.HasValue)
-                return Unauthorized(new { mensaje = "Usuario no autenticado" });
-
-            var mensaje = await _mensajesService.ObtenerPorIdAsync(id);
-            if (mensaje == null)
-                return NotFound(new { mensaje = "Mensaje no encontrado" });
-
-            // Los mensajes anónimos solo se consultan desde el panel de administración.
-            if (mensaje.UsuarioId != userId.Value)
-                return Forbid();
-
-            return Ok(MapToDto(mensaje));
+            var resultado = await _mensajesService.ObtenerPorIdAsync(UsuarioId, id);
+            return Rechazo(resultado.Estado) ?? Ok(resultado.Valor);
         }
 
         [HttpPost]
@@ -67,75 +48,20 @@ namespace HoneyBack.Controllers
             if (!ModelState.IsValid)
                 return BadRequest(new { mensaje = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault() ?? "Datos inválidos" });
 
-            var userId = User.GetUserId();
-            if (!userId.HasValue)
-            {
-                var captchaValido = await _recaptchaService.ValidarTokenAsync(request.RecaptchaToken ?? string.Empty);
-                if (!captchaValido)
-                {
-                    _logger.LogWarning("Mensaje de contacto rechazado: reCAPTCHA inválido ip={IP}", HttpContext.Connection.RemoteIpAddress);
-                    return BadRequest(new { mensaje = "Verificación reCAPTCHA fallida. Intenta de nuevo." });
-                }
-            }
-
-            var nombre = request.Nombre.Trim();
-            var email = request.Email.Trim().ToLower();
-            var mensajeTexto = request.Mensaje.Trim();
-
-            var entidad = new MensajesContacto
-            {
-                Nombre = nombre,
-                Email = email,
-                Mensaje = mensajeTexto,
-                FechaEnvio = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
-                UsuarioId = userId
-            };
-
-            var nuevoMensaje = await _mensajesService.CrearAsync(entidad);
-            _logger.LogInformation(
-                "Nuevo mensaje de contacto guardado. Id={ContactoId} De={Email} UsuarioId={UsuarioId}",
-                nuevoMensaje.ContactoId, email, userId?.ToString() ?? "anónimo");
-
-            // Notificar a soporte sin bloquear la respuesta al cliente
-            _ = _emailService.SendContactNotificationAsync(nombre, email, mensajeTexto)
-                .ContinueWith(t =>
-                {
-                    if (t.IsFaulted)
-                        _logger.LogError(t.Exception, "Error al enviar notificación de contacto para Id={ContactoId}", nuevoMensaje.ContactoId);
-                });
-
-            return CreatedAtAction(nameof(ObtenerPorId), new { id = nuevoMensaje.ContactoId }, MapToDto(nuevoMensaje));
+            var creado = await _mensajesService.CrearAsync(User.GetUserId(), request, HttpContext.Connection.RemoteIpAddress?.ToString());
+            return CreatedAtAction(nameof(ObtenerPorId), new { id = creado.ContactoId }, creado);
         }
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult> Eliminar(int id)
+        public async Task<ActionResult> Eliminar(int id) =>
+            Rechazo(await _mensajesService.EliminarAsync(UsuarioId, id))
+                ?? Ok(new { mensaje = "Mensaje eliminado exitosamente" });
+
+        private ActionResult? Rechazo(EstadoRecurso estado) => estado switch
         {
-            var userId = User.GetUserId();
-            if (!userId.HasValue)
-                return Unauthorized(new { mensaje = "Usuario no autenticado" });
-
-            var mensaje = await _mensajesService.ObtenerPorIdAsync(id);
-            if (mensaje == null)
-                return NotFound(new { mensaje = "Mensaje no encontrado" });
-
-            if (mensaje.UsuarioId != userId.Value)
-                return Forbid();
-
-            await _mensajesService.EliminarAsync(id);
-            return Ok(new { mensaje = "Mensaje eliminado exitosamente" });
-        }
-
-        private static MensajeContactoResponseDto MapToDto(MensajesContacto mensaje) => new()
-        {
-            ContactoId = mensaje.ContactoId,
-            Nombre = mensaje.Nombre,
-            Email = mensaje.Email,
-            Mensaje = mensaje.Mensaje,
-            Asunto = mensaje.Asunto,
-            FechaEnvio = mensaje.FechaEnvio,
-            Leido = mensaje.Leido,
-            Respuesta = mensaje.Respuesta,
-            FechaRespuesta = mensaje.FechaRespuesta
+            EstadoRecurso.NoEncontrado => NotFound(new { mensaje = "Mensaje no encontrado" }),
+            EstadoRecurso.Ajeno => Forbid(),
+            _ => null
         };
     }
 }

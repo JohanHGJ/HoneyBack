@@ -37,6 +37,17 @@ namespace HoneyBack.DTOs
         public DateTime FechaExpiracion { get; set; }
     }
 
+    public class SesionResponseDto
+    {
+        public long SesionId { get; set; }
+        public int UsuarioId { get; set; }
+        public DateTime FechaExpiracion { get; set; }
+        public DateTime? FechaCreacion { get; set; }
+        public string? Ipaddress { get; set; }
+        public string? UserAgent { get; set; }
+        public bool? Activa { get; set; }
+    }
+
     // DTOs para Mensaje de Contacto
     public class MensajeContactoCreateDto
     {
@@ -361,6 +372,9 @@ namespace HoneyBack.DTOs
         public DateTime FechaCreacion { get; set; }
         public DateTime FechaActualizacion { get; set; }
     }
+
+    /// <summary>Respuesta de los listados cuando la petición trae el parámetro pagina.</summary>
+    public record PaginaDto<T>(IReadOnlyList<T> Items, int Total, int Pagina, int Tamano);
 
     // DTO generico para respuestas
     public class ApiResponse<T>

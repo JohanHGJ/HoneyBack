@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using HoneyBack.Models;
 using HoneyBack.Servicios;
 using HoneyBack.DTOs;
@@ -20,14 +21,18 @@ namespace HoneyBack.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<TransaccionResponseDto>>> ObtenerMisTransacciones()
+        public async Task<ActionResult<IEnumerable<TransaccionResponseDto>>> ObtenerMisTransacciones(
+            [FromQuery, Range(1, int.MaxValue, ErrorMessage = "pagina debe ser mayor o igual a 1")] int? pagina,
+            [FromQuery] int? tamano)
         {
             var userId = User.GetUserId();
             if (!userId.HasValue)
                 return Unauthorized(new { message = "Usuario no autenticado" });
 
-            var transacciones = await _transaccionesService.ObtenerPorUsuarioAsync(userId.Value);
-            return Ok(transacciones.Select(MapToDto));
+            if (pagina.HasValue)
+                return Ok(await _transaccionesService.ObtenerPaginaAsync(userId.Value, pagina.Value, tamano));
+
+            return Ok(await _transaccionesService.ObtenerPorUsuarioAsync(userId.Value));
         }
 
         [HttpGet("{id}")]
@@ -37,14 +42,8 @@ namespace HoneyBack.Controllers
             if (!userId.HasValue)
                 return Unauthorized(new { message = "Usuario no autenticado" });
 
-            var transaccion = await _transaccionesService.ObtenerPorIdAsync(id);
-            if (transaccion == null)
-                return NotFound(new { message = "Transaccion no encontrada" });
-
-            if (transaccion.UsuarioId != userId.Value)
-                return Forbid();
-
-            return Ok(MapToDto(transaccion));
+            var resultado = await _transaccionesService.ObtenerPorIdAsync(userId.Value, id);
+            return Rechazo(resultado.Estado) ?? Ok(resultado.Valor);
         }
 
         [HttpGet("usuario/{usuarioId}")]
@@ -57,8 +56,7 @@ namespace HoneyBack.Controllers
             if (usuarioId != tokenUserId.Value)
                 return Forbid();
 
-            var transacciones = await _transaccionesService.ObtenerPorUsuarioAsync(usuarioId);
-            return Ok(transacciones.Select(MapToDto));
+            return Ok(await _transaccionesService.ObtenerPorUsuarioAsync(usuarioId));
         }
 
         [HttpGet("usuario/{usuarioId}/tipo/{tipo}")]
@@ -71,11 +69,10 @@ namespace HoneyBack.Controllers
             if (usuarioId != tokenUserId.Value)
                 return Forbid();
 
-            if (tipo.ToLower() != "ingreso" && tipo.ToLower() != "gasto")
+            if (TipoTransaccionTexto.Leer(tipo) is not { } tipoTransaccion)
                 return BadRequest(new { message = "Tipo debe ser 'ingreso' o 'gasto'" });
 
-            var transacciones = await _transaccionesService.ObtenerPorUsuarioYTipoAsync(usuarioId, tipo);
-            return Ok(transacciones.Select(MapToDto));
+            return Ok(await _transaccionesService.ObtenerPorUsuarioYTipoAsync(usuarioId, tipoTransaccion));
         }
 
         [HttpGet("usuario/{usuarioId}/categoria/{categoria}")]
@@ -88,8 +85,7 @@ namespace HoneyBack.Controllers
             if (usuarioId != tokenUserId.Value)
                 return Forbid();
 
-            var transacciones = await _transaccionesService.ObtenerPorUsuarioYCategoriaAsync(usuarioId, categoria);
-            return Ok(transacciones.Select(MapToDto));
+            return Ok(await _transaccionesService.ObtenerPorUsuarioYCategoriaAsync(usuarioId, categoria));
         }
 
         [HttpGet("usuario/{usuarioId}/periodo")]
@@ -114,8 +110,7 @@ namespace HoneyBack.Controllers
             if (inicio > fin)
                 return BadRequest(new { message = "fechaInicio no puede ser posterior a fechaFin" });
 
-            var transacciones = await _transaccionesService.ObtenerPorUsuarioYFechaAsync(usuarioId, inicio, fin);
-            return Ok(transacciones.Select(MapToDto));
+            return Ok(await _transaccionesService.ObtenerPorUsuarioYFechaAsync(usuarioId, inicio, fin));
         }
 
         [HttpPost]
@@ -128,21 +123,8 @@ namespace HoneyBack.Controllers
             if (!userId.HasValue)
                 return Unauthorized(new { message = "Usuario no autenticado" });
 
-            if (transaccionDto.Tipo.ToLower() != "ingreso" && transaccionDto.Tipo.ToLower() != "gasto")
-                return BadRequest(new { message = "Tipo debe ser 'ingreso' o 'gasto'" });
-
-            var transaccion = new Transaccione
-            {
-                UsuarioId = userId.Value,
-                Nombre = transaccionDto.Nombre,
-                Monto = transaccionDto.Monto,
-                Tipo = transaccionDto.Tipo,
-                Fecha = transaccionDto.Fecha,
-                Categoria = transaccionDto.Categoria
-            };
-
-            var transaccionCreada = await _transaccionesService.CrearAsync(transaccion);
-            return CreatedAtAction(nameof(ObtenerPorId), new { id = transaccionCreada.TransaccionId }, MapToDto(transaccionCreada));
+            var creada = await _transaccionesService.CrearAsync(userId.Value, transaccionDto);
+            return CreatedAtAction(nameof(ObtenerPorId), new { id = creada.TransaccionId }, creada);
         }
 
         [HttpPut("{id}")]
@@ -155,31 +137,8 @@ namespace HoneyBack.Controllers
             if (!userId.HasValue)
                 return Unauthorized(new { message = "Usuario no autenticado" });
 
-            var transaccionExistente = await _transaccionesService.ObtenerPorIdAsync(id);
-            if (transaccionExistente == null)
-                return NotFound(new { message = "Transaccion no encontrada" });
-
-            if (transaccionExistente.UsuarioId != userId.Value)
-                return Forbid();
-
-            if (!string.IsNullOrEmpty(transaccionDto.Tipo) &&
-                transaccionDto.Tipo.ToLower() != "ingreso" &&
-                transaccionDto.Tipo.ToLower() != "gasto")
-            {
-                return BadRequest(new { message = "Tipo debe ser 'ingreso' o 'gasto'" });
-            }
-
-            var transaccion = new Transaccione
-            {
-                Nombre = transaccionDto.Nombre ?? transaccionExistente.Nombre,
-                Monto = transaccionDto.Monto ?? transaccionExistente.Monto,
-                Tipo = transaccionDto.Tipo ?? transaccionExistente.Tipo,
-                Fecha = transaccionDto.Fecha ?? transaccionExistente.Fecha,
-                Categoria = transaccionDto.Categoria ?? transaccionExistente.Categoria
-            };
-
-            var transaccionActualizada = await _transaccionesService.ActualizarAsync(id, transaccion);
-            return Ok(MapToDto(transaccionActualizada!));
+            var resultado = await _transaccionesService.ActualizarAsync(userId.Value, id, transaccionDto);
+            return Rechazo(resultado.Estado) ?? Ok(resultado.Valor);
         }
 
         [HttpDelete("{id}")]
@@ -189,15 +148,7 @@ namespace HoneyBack.Controllers
             if (!userId.HasValue)
                 return Unauthorized(new { message = "Usuario no autenticado" });
 
-            var transaccion = await _transaccionesService.ObtenerPorIdAsync(id);
-            if (transaccion == null)
-                return NotFound(new { message = "Transaccion no encontrada" });
-
-            if (transaccion.UsuarioId != userId.Value)
-                return Forbid();
-
-            await _transaccionesService.EliminarAsync(id);
-            return NoContent();
+            return Rechazo(await _transaccionesService.EliminarAsync(userId.Value, id)) ?? NoContent();
         }
 
         [HttpGet("usuario/{usuarioId}/resumen/{anio}/{mes}")]
@@ -216,8 +167,8 @@ namespace HoneyBack.Controllers
             if (anio < 2000 || anio > 2100)
                 return BadRequest(new { message = "El año debe estar entre 2000 y 2100" });
 
-            var totalIngresos = await _transaccionesService.ObtenerTotalIngresosPorUsuarioAsync(usuarioId, anio, mes);
-            var totalGastos = await _transaccionesService.ObtenerTotalGastosPorUsuarioAsync(usuarioId, anio, mes);
+            var totalIngresos = await _transaccionesService.ObtenerTotalAsync(usuarioId, TipoTransaccion.Ingreso, anio, mes);
+            var totalGastos = await _transaccionesService.ObtenerTotalAsync(usuarioId, TipoTransaccion.Gasto, anio, mes);
 
             return Ok(new
             {
@@ -229,16 +180,11 @@ namespace HoneyBack.Controllers
             });
         }
 
-        private static TransaccionResponseDto MapToDto(Transaccione transaccion) => new()
+        private ActionResult? Rechazo(EstadoRecurso estado) => estado switch
         {
-            TransaccionId = transaccion.TransaccionId,
-            UsuarioId = transaccion.UsuarioId,
-            Nombre = transaccion.Nombre,
-            Monto = transaccion.Monto,
-            Tipo = transaccion.Tipo,
-            Fecha = transaccion.Fecha.ToString("yyyy-MM-dd"),
-            Categoria = transaccion.Categoria,
-            FechaCreacion = transaccion.FechaCreacion
+            EstadoRecurso.NoEncontrado => NotFound(new { message = "Transaccion no encontrada" }),
+            EstadoRecurso.Ajeno => Forbid(),
+            _ => null
         };
     }
 }

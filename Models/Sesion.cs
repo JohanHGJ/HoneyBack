@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace HoneyBack.Models;
 
-public partial class Sesione
+public partial class Sesion
 {
     public long SesionId { get; set; }
 

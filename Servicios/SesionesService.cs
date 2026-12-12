@@ -1,3 +1,4 @@
+using HoneyBack.DTOs;
 using HoneyBack.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,72 +13,52 @@ namespace HoneyBack.Servicios
             _context = context;
         }
 
-        public async Task<IEnumerable<Sesione>> ObtenerTodosAsync()
+        public async Task<List<SesionResponseDto>> ObtenerPorUsuarioAsync(int usuarioId)
         {
-            return await _context.Sesiones
-                .Include(s => s.Usuario)
-                .ToListAsync();
-        }
-
-        public async Task<Sesione?> ObtenerPorIdAsync(long id)
-        {
-            return await _context.Sesiones
-                .Include(s => s.Usuario)
-                .FirstOrDefaultAsync(s => s.SesionId == id);
-        }
-
-        public async Task<Sesione?> ObtenerPorTokenAsync(string token)
-        {
-            return await _context.Sesiones
-                .Include(s => s.Usuario)
-                .FirstOrDefaultAsync(s => s.TokenSesion == token);
-        }
-
-        public async Task<IEnumerable<Sesione>> ObtenerPorUsuarioAsync(int usuarioId)
-        {
-            return await _context.Sesiones
+            var sesiones = await _context.Sesiones
                 .AsNoTracking()
                 .Where(s => s.UsuarioId == usuarioId)
                 .OrderByDescending(s => s.FechaCreacion)
                 .Take(50)
                 .ToListAsync();
+            return sesiones.Select(Mapear).ToList();
         }
 
-        public async Task<Sesione> CrearAsync(Sesione sesion)
+        public async Task<Resultado<SesionResponseDto>> ObtenerPorIdAsync(int usuarioId, long id) =>
+            (await BuscarAsync(usuarioId, id)).Convertir(Mapear);
+
+        public async Task<SesionResponseDto> CrearAsync(int usuarioId, SesionCreateDto dto, string? ip, string? userAgent)
         {
+            var sesion = new Sesion
+            {
+                UsuarioId = usuarioId,
+                TokenSesion = dto.TokenSesion,
+                FechaExpiracion = DateTime.SpecifyKind(dto.FechaExpiracion, DateTimeKind.Unspecified),
+                FechaCreacion = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+                Ipaddress = ip,
+                UserAgent = userAgent
+            };
+
             _context.Sesiones.Add(sesion);
             await _context.SaveChangesAsync();
-            return sesion;
+            return Mapear(sesion);
         }
 
-        public async Task<Sesione?> ActualizarAsync(long id, Sesione sesion)
+        public async Task<EstadoRecurso> EliminarAsync(int usuarioId, long id)
         {
-            var sesionExistente = await _context.Sesiones.FindAsync(id);
-            if (sesionExistente == null)
-                return null;
-
-            sesionExistente.TokenSesion = sesion.TokenSesion;
-            sesionExistente.FechaExpiracion = sesion.FechaExpiracion;
-
-            await _context.SaveChangesAsync();
-            return sesionExistente;
-        }
-
-        public async Task<bool> EliminarAsync(long id)
-        {
-            var sesion = await _context.Sesiones.FindAsync(id);
-            if (sesion == null)
-                return false;
+            var busqueda = await BuscarAsync(usuarioId, id);
+            if (busqueda.Valor is not { } sesion)
+                return busqueda.Estado;
 
             _context.Sesiones.Remove(sesion);
             await _context.SaveChangesAsync();
-            return true;
+            return EstadoRecurso.Correcto;
         }
 
         public async Task<bool> ValidarTokenAsync(string token)
         {
             var ahora = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
-            var sesion = await ObtenerPorTokenAsync(token);
+            var sesion = await _context.Sesiones.FirstOrDefaultAsync(s => s.TokenSesion == token);
             return sesion != null && sesion.FechaExpiracion > ahora;
         }
 
@@ -101,5 +82,25 @@ namespace HoneyBack.Servicios
 
             await _context.SaveChangesAsync();
         }
+
+        private async Task<Resultado<Sesion>> BuscarAsync(int usuarioId, long id)
+        {
+            var sesion = await _context.Sesiones.FindAsync(id);
+            if (sesion == null)
+                return EstadoRecurso.NoEncontrado;
+
+            return sesion.UsuarioId == usuarioId ? sesion : EstadoRecurso.Ajeno;
+        }
+
+        private static SesionResponseDto Mapear(Sesion sesion) => new()
+        {
+            SesionId = sesion.SesionId,
+            UsuarioId = sesion.UsuarioId,
+            FechaExpiracion = sesion.FechaExpiracion,
+            FechaCreacion = sesion.FechaCreacion,
+            Ipaddress = sesion.Ipaddress,
+            UserAgent = sesion.UserAgent,
+            Activa = sesion.Activa
+        };
     }
 }

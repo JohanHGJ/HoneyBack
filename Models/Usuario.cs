@@ -33,9 +33,9 @@ public partial class Usuario
 
     public virtual ICollection<MetasAhorro> MetasAhorros { get; set; } = new List<MetasAhorro>();
 
-    public virtual ICollection<Sesione> Sesiones { get; set; } = new List<Sesione>();
+    public virtual ICollection<Sesion> Sesiones { get; set; } = new List<Sesion>();
 
-    public virtual ICollection<Transaccione> Transacciones { get; set; } = new List<Transaccione>();
+    public virtual ICollection<Transaccion> Transacciones { get; set; } = new List<Transaccion>();
 
     public virtual ICollection<EntornoPersonal> EntornosPersonales { get; set; } = new List<EntornoPersonal>();
 }

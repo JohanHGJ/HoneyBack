@@ -38,6 +38,7 @@ namespace HoneyBack.Extensions
 
         public static IServiceCollection AddHoneyServices(this IServiceCollection services)
         {
+            services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IUsuariosService, UsuariosService>();
             services.AddScoped<ISesionesService, SesionesService>();
             services.AddScoped<IMensajesContactoService, MensajesContactoService>();
