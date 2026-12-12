@@ -98,6 +98,21 @@ public class EmpresaTests(Fabrica fabrica) : IClassFixture<Fabrica>
     }
 
     [Fact]
+    public async Task RespetaElIdentificadorDelClienteYRechazaUnoRepetido()
+    {
+        var http = (await fabrica.SesionNuevaAsync()).Http;
+        var cuenta = new { id = Guid.NewGuid(), nombre = "Caja", saldo = 0, tipo = "efectivo" };
+        Assert.Equal(cuenta.id.ToString(), Id(await Json(http.PostAsJsonAsync($"{Base}/cuentas", cuenta))));
+        await Json(http.PostAsJsonAsync($"{Base}/cuentas", cuenta), HttpStatusCode.BadRequest);
+
+        var factura = Id(await Json(http.PostAsJsonAsync($"{Base}/facturas", Factura(80))));
+        var ingresoId = Guid.NewGuid();
+        var pago = await Json(http.PostAsJsonAsync($"{Base}/facturas/{factura}/pagar", new { cuentaId = cuenta.id, ingresoId }));
+        Assert.Equal(ingresoId.ToString(), Id(pago.GetProperty("ingreso")));
+        Assert.Equal(80, Saldo(pago, cuenta.id.ToString()));
+    }
+
+    [Fact]
     public async Task UnUsuarioNoVeNiModificaLosDatosDeOtro()
     {
         var ana = (await fabrica.SesionNuevaAsync()).Http;

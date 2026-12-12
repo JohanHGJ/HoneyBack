@@ -108,7 +108,7 @@ namespace HoneyBack.Controllers
         [HttpPost("facturas/{id:guid}/pagar")]
         public async Task<ActionResult<EmpresaResultadoDto>> PagarFactura(Guid id, [FromBody] EmpresaPagarFacturaDto dto)
         {
-            var resultado = await _empresa.PagarFacturaAsync(UsuarioId, id, dto.CuentaId);
+            var resultado = await _empresa.PagarFacturaAsync(UsuarioId, id, dto.CuentaId, dto.IngresoId);
             return resultado is null ? NoEncontrado() : Ok(resultado);
         }
     }

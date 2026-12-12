@@ -31,6 +31,6 @@ namespace HoneyBack.Servicios
         Task<bool> EliminarFacturaAsync(int usuarioId, Guid id);
 
         /// <summary>Marca la factura como pagada, registra el ingreso cobrado y suma el monto a la cuenta.</summary>
-        Task<EmpresaResultadoDto?> PagarFacturaAsync(int usuarioId, Guid id, Guid? cuentaId);
+        Task<EmpresaResultadoDto?> PagarFacturaAsync(int usuarioId, Guid id, Guid? cuentaId, Guid? ingresoId);
     }
 }

@@ -81,11 +81,12 @@ namespace HoneyBack.Servicios
             var cuentas = new Dictionary<Guid, Guid>();
             foreach (var origen in dto.Cuentas)
             {
-                if (!cuentas.TryAdd(origen.Id!.Value, Guid.NewGuid()))
+                var origenId = origen.Id ?? Guid.NewGuid();
+                if (!cuentas.TryAdd(origenId, Guid.NewGuid()))
                     continue;
                 var cuenta = new EmpresaCuenta
                 {
-                    CuentaId = cuentas[origen.Id.Value],
+                    CuentaId = cuentas[origenId],
                     UsuarioId = usuarioId,
                     FechaCreacion = origen.CreatedAt is { } creada
                         ? DateTime.SpecifyKind(creada.ToUniversalTime(), DateTimeKind.Unspecified)
@@ -100,9 +101,10 @@ namespace HoneyBack.Servicios
             var ingresos = new Dictionary<Guid, Guid>();
             foreach (var origen in dto.Ingresos)
             {
-                if (!ingresos.TryAdd(origen.Id!.Value, Guid.NewGuid()))
+                var origenId = origen.Id ?? Guid.NewGuid();
+                if (!ingresos.TryAdd(origenId, Guid.NewGuid()))
                     continue;
-                var ingreso = new EmpresaIngreso { IngresoId = ingresos[origen.Id.Value], UsuarioId = usuarioId, FechaCreacion = ahora };
+                var ingreso = new EmpresaIngreso { IngresoId = ingresos[origenId], UsuarioId = usuarioId, FechaCreacion = ahora };
                 Aplicar(ingreso, origen);
                 ingreso.CuentaId = CuentaImportada(origen.CuentaId);
                 _context.EmpresaIngresos.Add(ingreso);
@@ -111,7 +113,7 @@ namespace HoneyBack.Servicios
             var gastosVistos = new HashSet<Guid>();
             foreach (var origen in dto.Gastos)
             {
-                if (!gastosVistos.Add(origen.Id!.Value))
+                if (origen.Id is not null && !gastosVistos.Add(origen.Id.Value))
                     continue;
                 var gasto = new EmpresaGasto { GastoId = Guid.NewGuid(), UsuarioId = usuarioId, FechaCreacion = ahora };
                 Aplicar(gasto, origen);
@@ -124,7 +126,7 @@ namespace HoneyBack.Servicios
             var siguiente = dto.Facturas.Select(f => ConsecutivoDe(f.Numero)).DefaultIfEmpty(0).Max() + 1;
             foreach (var origen in dto.Facturas)
             {
-                if (!facturasVistas.Add(origen.Id!.Value))
+                if (origen.Id is not null && !facturasVistas.Add(origen.Id.Value))
                     continue;
                 var consecutivo = ConsecutivoDe(origen.Numero);
                 if (consecutivo <= 0 || !consecutivos.Add(consecutivo))
@@ -153,7 +155,7 @@ namespace HoneyBack.Servicios
             if (await _context.EmpresaCuentas.CountAsync(c => c.UsuarioId == usuarioId) >= MaxCuentas)
                 throw new ReglaNegocioException($"Límite de {MaxCuentas} cuentas alcanzado");
 
-            var cuenta = new EmpresaCuenta { CuentaId = Guid.NewGuid(), UsuarioId = usuarioId, FechaCreacion = Ahora() };
+            var cuenta = new EmpresaCuenta { CuentaId = await IdNuevoAsync(_context.EmpresaCuentas, dto.Id), UsuarioId = usuarioId, FechaCreacion = Ahora() };
             Aplicar(cuenta, dto);
             _context.EmpresaCuentas.Add(cuenta);
             await _context.SaveChangesAsync();
@@ -184,7 +186,7 @@ namespace HoneyBack.Servicios
             await ValidarLimiteAsync(_context.EmpresaIngresos.CountAsync(i => i.UsuarioId == usuarioId), "ingresos");
             await ValidarCuentaAsync(usuarioId, dto.CuentaId);
 
-            var ingreso = new EmpresaIngreso { IngresoId = Guid.NewGuid(), UsuarioId = usuarioId, FechaCreacion = Ahora() };
+            var ingreso = new EmpresaIngreso { IngresoId = await IdNuevoAsync(_context.EmpresaIngresos, dto.Id), UsuarioId = usuarioId, FechaCreacion = Ahora() };
             Aplicar(ingreso, dto);
             _context.EmpresaIngresos.Add(ingreso);
             await _context.SaveChangesAsync();
@@ -226,7 +228,7 @@ namespace HoneyBack.Servicios
             await ValidarLimiteAsync(_context.EmpresaGastos.CountAsync(g => g.UsuarioId == usuarioId), "gastos");
             await ValidarCuentaAsync(usuarioId, dto.CuentaId);
 
-            var gasto = new EmpresaGasto { GastoId = Guid.NewGuid(), UsuarioId = usuarioId, FechaCreacion = Ahora() };
+            var gasto = new EmpresaGasto { GastoId = await IdNuevoAsync(_context.EmpresaGastos, dto.Id), UsuarioId = usuarioId, FechaCreacion = Ahora() };
             Aplicar(gasto, dto);
             _context.EmpresaGastos.Add(gasto);
             await _context.SaveChangesAsync();
@@ -274,7 +276,7 @@ namespace HoneyBack.Servicios
 
             var factura = new EmpresaFactura
             {
-                FacturaId = Guid.NewGuid(),
+                FacturaId = await IdNuevoAsync(_context.EmpresaFacturas, dto.Id),
                 UsuarioId = usuarioId,
                 Consecutivo = ultimo + 1,
                 FechaCreacion = Ahora(),
@@ -303,7 +305,7 @@ namespace HoneyBack.Servicios
                 .ExecuteDeleteAsync() > 0;
         }
 
-        public Task<EmpresaResultadoDto?> PagarFacturaAsync(int usuarioId, Guid id, Guid? cuentaId) => EnTransaccionAsync(async () =>
+        public Task<EmpresaResultadoDto?> PagarFacturaAsync(int usuarioId, Guid id, Guid? cuentaId, Guid? ingresoId) => EnTransaccionAsync(async () =>
         {
             var factura = await _context.EmpresaFacturas.FirstOrDefaultAsync(f => f.FacturaId == id && f.UsuarioId == usuarioId);
             if (factura is null)
@@ -315,7 +317,7 @@ namespace HoneyBack.Servicios
             var concepto = $"Factura {Numero(factura)} – {factura.Concepto}";
             var ingreso = new EmpresaIngreso
             {
-                IngresoId = Guid.NewGuid(),
+                IngresoId = await IdNuevoAsync(_context.EmpresaIngresos, ingresoId),
                 UsuarioId = usuarioId,
                 Fecha = HoyEnColombia(),
                 Cliente = factura.Cliente,
@@ -365,6 +367,19 @@ namespace HoneyBack.Servicios
             await _context.EmpresaCuentas
                 .Where(c => c.CuentaId == cuentaId && c.UsuarioId == usuarioId)
                 .ExecuteUpdateAsync(set => set.SetProperty(c => c.Saldo, c => c.Saldo + diferencia));
+        }
+
+        /// <summary>
+        /// El cliente puede proponer el identificador para mostrar el registro sin esperar la respuesta.
+        /// La clave es global: uno ya usado, por cualquier usuario, se rechaza.
+        /// </summary>
+        private static async Task<Guid> IdNuevoAsync<T>(DbSet<T> tabla, Guid? propuesto) where T : class
+        {
+            if (propuesto is null || propuesto == Guid.Empty)
+                return Guid.NewGuid();
+            if (await tabla.FindAsync(propuesto.Value) is not null)
+                throw new ReglaNegocioException("El registro ya existe");
+            return propuesto.Value;
         }
 
         private async Task ValidarCuentaAsync(int usuarioId, Guid? cuentaId)

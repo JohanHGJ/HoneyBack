@@ -27,6 +27,9 @@ namespace HoneyBack.DTOs.Empresa
 
     public class EmpresaCuentaGuardarDto
     {
+        /// <summary>Identificador generado por el cliente al crear; se ignora al actualizar.</summary>
+        public Guid? Id { get; set; }
+
         [Required(ErrorMessage = "El nombre de la cuenta es obligatorio")]
         [StringLength(100, ErrorMessage = "El nombre no puede exceder 100 caracteres")]
         public string Nombre { get; set; } = "";
@@ -55,6 +58,9 @@ namespace HoneyBack.DTOs.Empresa
 
     public class EmpresaIngresoGuardarDto
     {
+        /// <summary>Identificador generado por el cliente al crear; se ignora al actualizar.</summary>
+        public Guid? Id { get; set; }
+
         [Required(ErrorMessage = "La fecha es obligatoria")]
         public DateOnly? Fecha { get; set; }
 
@@ -87,6 +93,9 @@ namespace HoneyBack.DTOs.Empresa
 
     public class EmpresaGastoGuardarDto
     {
+        /// <summary>Identificador generado por el cliente al crear; se ignora al actualizar.</summary>
+        public Guid? Id { get; set; }
+
         [Required(ErrorMessage = "La fecha es obligatoria")]
         public DateOnly? Fecha { get; set; }
 
@@ -121,6 +130,9 @@ namespace HoneyBack.DTOs.Empresa
 
     public class EmpresaFacturaGuardarDto
     {
+        /// <summary>Identificador generado por el cliente al crear; se ignora al actualizar.</summary>
+        public Guid? Id { get; set; }
+
         [StringLength(150, ErrorMessage = "El cliente no puede exceder 150 caracteres")]
         public string? Cliente { get; set; }
 
@@ -144,6 +156,9 @@ namespace HoneyBack.DTOs.Empresa
     public class EmpresaPagarFacturaDto
     {
         public Guid? CuentaId { get; set; }
+
+        /// <summary>Identificador que tendrá el ingreso generado.</summary>
+        public Guid? IngresoId { get; set; }
     }
 
     public class EmpresaNegocioDto
@@ -200,23 +215,11 @@ namespace HoneyBack.DTOs.Empresa
 
     public class EmpresaImportarCuentaDto : EmpresaCuentaGuardarDto
     {
-        [Required] public Guid? Id { get; set; }
         public DateTime? CreatedAt { get; set; }
-    }
-
-    public class EmpresaImportarIngresoDto : EmpresaIngresoGuardarDto
-    {
-        [Required] public Guid? Id { get; set; }
-    }
-
-    public class EmpresaImportarGastoDto : EmpresaGastoGuardarDto
-    {
-        [Required] public Guid? Id { get; set; }
     }
 
     public class EmpresaImportarFacturaDto : EmpresaFacturaGuardarDto
     {
-        [Required] public Guid? Id { get; set; }
         [StringLength(12)] public string? Numero { get; set; }
         public Guid? IngresoId { get; set; }
     }
@@ -226,8 +229,8 @@ namespace HoneyBack.DTOs.Empresa
     {
         public EmpresaConfiguracionDto? Configuracion { get; set; }
         [MaxLength(50)] public List<EmpresaImportarCuentaDto> Cuentas { get; set; } = new();
-        [MaxLength(5000)] public List<EmpresaImportarIngresoDto> Ingresos { get; set; } = new();
-        [MaxLength(5000)] public List<EmpresaImportarGastoDto> Gastos { get; set; } = new();
+        [MaxLength(5000)] public List<EmpresaIngresoGuardarDto> Ingresos { get; set; } = new();
+        [MaxLength(5000)] public List<EmpresaGastoGuardarDto> Gastos { get; set; } = new();
         [MaxLength(5000)] public List<EmpresaImportarFacturaDto> Facturas { get; set; } = new();
     }
 }
