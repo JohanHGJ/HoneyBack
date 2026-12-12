@@ -118,6 +118,285 @@ namespace HoneyBack.Migrations
                     b.ToTable("ConfiguracionesUsuario", (string)null);
                 });
 
+            modelBuilder.Entity("HoneyBack.Models.EmpresaConfiguracion", b =>
+                {
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("UsuarioID");
+
+                    b.Property<string>("Ciudad")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Correo")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("FechaActualizacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("IdentificacionFiscal")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("Moneda")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<bool>("MostrarCentavos")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("MostrarSimbolo")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Pais")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("SitioWeb")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Telefono")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("UsuarioId")
+                        .HasName("PK_EmpresaConfiguraciones");
+
+                    b.ToTable("EmpresaConfiguraciones", (string)null);
+                });
+
+            modelBuilder.Entity("HoneyBack.Models.EmpresaCuenta", b =>
+                {
+                    b.Property<Guid>("CuentaId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("CuentaID");
+
+                    b.Property<string>("Banco")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal>("Saldo")
+                        .HasColumnType("decimal(15, 2)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("UsuarioID");
+
+                    b.HasKey("CuentaId")
+                        .HasName("PK_EmpresaCuentas");
+
+                    b.HasIndex(new[] { "UsuarioId" }, "IDX_EmpresaCuentas_Usuario");
+
+                    b.ToTable("EmpresaCuentas", (string)null);
+                });
+
+            modelBuilder.Entity("HoneyBack.Models.EmpresaFactura", b =>
+                {
+                    b.Property<Guid>("FacturaId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("FacturaID");
+
+                    b.Property<string>("Cliente")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Concepto")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("Consecutivo")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("IngresoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("IngresoID");
+
+                    b.Property<decimal>("Monto")
+                        .HasColumnType("decimal(15, 2)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("UsuarioID");
+
+                    b.Property<DateOnly>("Vencimiento")
+                        .HasColumnType("date");
+
+                    b.HasKey("FacturaId")
+                        .HasName("PK_EmpresaFacturas");
+
+                    b.HasIndex("IngresoId");
+
+                    b.HasIndex(new[] { "UsuarioId", "Consecutivo" }, "UQ_EmpresaFacturas_Usuario_Consecutivo")
+                        .IsUnique();
+
+                    b.ToTable("EmpresaFacturas", (string)null);
+                });
+
+            modelBuilder.Entity("HoneyBack.Models.EmpresaGasto", b =>
+                {
+                    b.Property<Guid>("GastoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("GastoID");
+
+                    b.Property<string>("Categoria")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Concepto")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid?>("CuentaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CuentaID");
+
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<decimal>("Monto")
+                        .HasColumnType("decimal(15, 2)");
+
+                    b.Property<string>("Proveedor")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("UsuarioID");
+
+                    b.HasKey("GastoId")
+                        .HasName("PK_EmpresaGastos");
+
+                    b.HasIndex("CuentaId");
+
+                    b.HasIndex(new[] { "UsuarioId", "Fecha" }, "IDX_EmpresaGastos_Usuario_Fecha");
+
+                    b.ToTable("EmpresaGastos", (string)null);
+                });
+
+            modelBuilder.Entity("HoneyBack.Models.EmpresaIngreso", b =>
+                {
+                    b.Property<Guid>("IngresoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("IngresoID");
+
+                    b.Property<string>("Cliente")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Concepto")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid?>("CuentaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CuentaID");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<decimal>("Monto")
+                        .HasColumnType("decimal(15, 2)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("UsuarioID");
+
+                    b.HasKey("IngresoId")
+                        .HasName("PK_EmpresaIngresos");
+
+                    b.HasIndex("CuentaId");
+
+                    b.HasIndex(new[] { "UsuarioId", "Fecha" }, "IDX_EmpresaIngresos_Usuario_Fecha");
+
+                    b.ToTable("EmpresaIngresos", (string)null);
+                });
+
             modelBuilder.Entity("HoneyBack.Models.EntornoPersonal", b =>
                 {
                     b.Property<int>("EntornoId")
@@ -658,6 +937,90 @@ namespace HoneyBack.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_Configuraciones_Usuarios");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("HoneyBack.Models.EmpresaConfiguracion", b =>
+                {
+                    b.HasOne("HoneyBack.Models.Usuario", "Usuario")
+                        .WithOne()
+                        .HasForeignKey("HoneyBack.Models.EmpresaConfiguracion", "UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_EmpresaConfiguraciones_Usuarios");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("HoneyBack.Models.EmpresaCuenta", b =>
+                {
+                    b.HasOne("HoneyBack.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_EmpresaCuentas_Usuarios");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("HoneyBack.Models.EmpresaFactura", b =>
+                {
+                    b.HasOne("HoneyBack.Models.EmpresaIngreso", "Ingreso")
+                        .WithMany()
+                        .HasForeignKey("IngresoId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_EmpresaFacturas_EmpresaIngresos");
+
+                    b.HasOne("HoneyBack.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_EmpresaFacturas_Usuarios");
+
+                    b.Navigation("Ingreso");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("HoneyBack.Models.EmpresaGasto", b =>
+                {
+                    b.HasOne("HoneyBack.Models.EmpresaCuenta", "Cuenta")
+                        .WithMany()
+                        .HasForeignKey("CuentaId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_EmpresaGastos_EmpresaCuentas");
+
+                    b.HasOne("HoneyBack.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_EmpresaGastos_Usuarios");
+
+                    b.Navigation("Cuenta");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("HoneyBack.Models.EmpresaIngreso", b =>
+                {
+                    b.HasOne("HoneyBack.Models.EmpresaCuenta", "Cuenta")
+                        .WithMany()
+                        .HasForeignKey("CuentaId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_EmpresaIngresos_EmpresaCuentas");
+
+                    b.HasOne("HoneyBack.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_EmpresaIngresos_Usuarios");
+
+                    b.Navigation("Cuenta");
 
                     b.Navigation("Usuario");
                 });

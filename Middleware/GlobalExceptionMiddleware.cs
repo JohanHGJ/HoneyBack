@@ -1,4 +1,5 @@
 using System.Net;
+using HoneyBack.Servicios;
 
 namespace HoneyBack.Middleware;
 
@@ -9,6 +10,16 @@ public class GlobalExceptionMiddleware(RequestDelegate next, ILogger<GlobalExcep
         try
         {
             await next(ctx);
+        }
+        catch (ReglaNegocioException ex) when (!ctx.Response.HasStarted)
+        {
+            ctx.Response.StatusCode = (int)HttpStatusCode.BadRequest;
+            await ctx.Response.WriteAsJsonAsync(new { mensaje = ex.Message });
+        }
+        catch (UnauthorizedAccessException) when (!ctx.Response.HasStarted)
+        {
+            ctx.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
+            await ctx.Response.WriteAsJsonAsync(new { mensaje = "Usuario no autenticado" });
         }
         catch (Exception ex)
         {

@@ -71,6 +71,11 @@ namespace HoneyBack.Servicios
                 await _context.Transacciones.Where(t => t.UsuarioId == id).ExecuteDeleteAsync();
                 await _context.MetasAhorros.Where(m => m.UsuarioId == id).ExecuteDeleteAsync();
                 await _context.EntornosPersonales.Where(e => e.UsuarioId == id).ExecuteDeleteAsync();
+                await _context.EmpresaFacturas.Where(f => f.UsuarioId == id).ExecuteDeleteAsync();
+                await _context.EmpresaIngresos.Where(i => i.UsuarioId == id).ExecuteDeleteAsync();
+                await _context.EmpresaGastos.Where(g => g.UsuarioId == id).ExecuteDeleteAsync();
+                await _context.EmpresaCuentas.Where(c => c.UsuarioId == id).ExecuteDeleteAsync();
+                await _context.EmpresaConfiguraciones.Where(c => c.UsuarioId == id).ExecuteDeleteAsync();
                 await _context.ConfiguracionesUsuarios.Where(c => c.UsuarioId == id).ExecuteDeleteAsync();
                 await _context.OnboardingUsuarios.Where(o => o.UsuarioId == id).ExecuteDeleteAsync();
                 await _context.Sesiones.Where(s => s.UsuarioId == id).ExecuteDeleteAsync();

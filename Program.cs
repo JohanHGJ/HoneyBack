@@ -53,6 +53,7 @@ builder.Services.AddScoped<IMetasAhorroService, MetasAhorroService>();
 builder.Services.AddScoped<IConfiguracionesUsuarioService, ConfiguracionesUsuarioService>();
 builder.Services.AddScoped<ITransaccionesService, TransaccionesService>();
 builder.Services.AddScoped<IEntornosPersonalesService, EntornosPersonalesService>();
+builder.Services.AddScoped<IEmpresaService, EmpresaService>();
 builder.Services.AddScoped<IOnboardingService, OnboardingService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<AnalyticsSeedService>();
@@ -482,3 +483,6 @@ static string NormalizeNpgsqlConnectionString(string inputConnectionString)
 
     return builder.ConnectionString;
 }
+
+// Visible para WebApplicationFactory en las pruebas de integración.
+public partial class Program { }
