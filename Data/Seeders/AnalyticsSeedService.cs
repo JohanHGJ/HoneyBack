@@ -161,7 +161,7 @@ namespace HoneyBack.Data.Seeders
                 }
                 context.Usuarios.AddRange(usuarios);
                 await context.SaveChangesAsync();
-                logger.LogInformation("✓ {Count} usuarios creados", usuarios.Count);
+                logger.LogInformation("{Count} usuarios creados", usuarios.Count);
 
                 // ─── 2. CONFIGURACIONES ────────────────────────────────────────
                 var configs = usuarios.Select(u =>
@@ -185,7 +185,7 @@ namespace HoneyBack.Data.Seeders
                 }).ToList();
                 context.ConfiguracionesUsuarios.AddRange(configs);
                 await context.SaveChangesAsync();
-                logger.LogInformation("✓ {Count} configuraciones creadas", configs.Count);
+                logger.LogInformation("{Count} configuraciones creadas", configs.Count);
 
                 // ─── 3. ONBOARDING ─────────────────────────────────────────────
                 var onboardings = usuarios.Select(u =>
@@ -205,7 +205,7 @@ namespace HoneyBack.Data.Seeders
                 }).ToList();
                 context.OnboardingUsuarios.AddRange(onboardings);
                 await context.SaveChangesAsync();
-                logger.LogInformation("✓ {Count} onboardings creados", onboardings.Count);
+                logger.LogInformation("{Count} onboardings creados", onboardings.Count);
 
                 // ─── 4. METAS DE AHORRO ────────────────────────────────────────
                 var metas = new List<MetasAhorro>();
@@ -250,7 +250,7 @@ namespace HoneyBack.Data.Seeders
                 }
                 context.MetasAhorros.AddRange(metas);
                 await context.SaveChangesAsync();
-                logger.LogInformation("✓ {Count} metas creadas", metas.Count);
+                logger.LogInformation("{Count} metas creadas", metas.Count);
 
                 // ─── 5. TRANSACCIONES ──────────────────────────────────────────
                 // Pesos por mes: simula estacionalidad (dic y ene tienen más gastos)
@@ -299,7 +299,7 @@ namespace HoneyBack.Data.Seeders
                 }
                 context.Transacciones.AddRange(transacciones);
                 await context.SaveChangesAsync();
-                logger.LogInformation("✓ {Count} transacciones creadas", transacciones.Count);
+                logger.LogInformation("{Count} transacciones creadas", transacciones.Count);
 
                 // ─── 6. ENTORNOS PERSONALES ────────────────────────────────────
                 string[] modulosClave = ["presupuesto", "gastos", "ahorro", "dashboard", "entorno_personal"];
@@ -332,7 +332,7 @@ namespace HoneyBack.Data.Seeders
                 }
                 context.EntornosPersonales.AddRange(entornos);
                 await context.SaveChangesAsync();
-                logger.LogInformation("✓ {Count} entornos personales creados", entornos.Count);
+                logger.LogInformation("{Count} entornos personales creados", entornos.Count);
 
                 // ─── 7. SESIONES (para AVG session analytics) ─────────────────
                 // Duraciones realistas: normal centrada en ~18 min (5-45 min)
@@ -362,7 +362,7 @@ namespace HoneyBack.Data.Seeders
                 }
                 context.Sesiones.AddRange(sesiones);
                 await context.SaveChangesAsync();
-                logger.LogInformation("✓ {Count} sesiones históricas creadas", sesiones.Count);
+                logger.LogInformation("{Count} sesiones históricas creadas", sesiones.Count);
 
                 // ─── 8. MENSAJES DE CONTACTO ───────────────────────────────────
                 var usuariosConId = usuarios.Take(20).ToList();
@@ -391,7 +391,7 @@ namespace HoneyBack.Data.Seeders
                 }
                 context.MensajesContactos.AddRange(mensajes);
                 await context.SaveChangesAsync();
-                logger.LogInformation("✓ {Count} mensajes de contacto creados", mensajes.Count);
+                logger.LogInformation("{Count} mensajes de contacto creados", mensajes.Count);
 
                 await tx.CommitAsync();
                 logger.LogInformation(

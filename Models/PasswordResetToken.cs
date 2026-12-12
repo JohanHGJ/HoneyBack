@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace HoneyBack.Models;
 
 /// <summary>
-/// Token para recuperaci髇 de contrase馻.
+/// Token para recuperaci贸n de contrase帽a.
 /// Expira en 15 minutos y es de un solo uso.
 /// </summary>
 public class PasswordResetToken
@@ -16,20 +16,20 @@ public class PasswordResetToken
     public int UsuarioId { get; set; }
 
     /// <summary>
-    /// C骴igo de 6 d韌itos generado criptogr醘icamente.
+    /// C贸digo de 6 d铆gitos generado criptogr谩ficamente.
     /// </summary>
     [Required]
     [StringLength(6, MinimumLength = 6)]
     public string Token { get; set; } = null!;
 
     /// <summary>
-    /// Fecha/hora de creaci髇 en UTC.
+    /// Fecha/hora de creaci贸n en UTC.
     /// </summary>
     [Required]
     public DateTime CreatedAtUtc { get; set; }
 
     /// <summary>
-    /// Fecha/hora de expiraci髇 en UTC (15 minutos despu閟 de creaci髇).
+    /// Fecha/hora de expiraci贸n en UTC (15 minutos despu茅s de creaci贸n).
     /// </summary>
     [Required]
     public DateTime ExpiresAtUtc { get; set; }

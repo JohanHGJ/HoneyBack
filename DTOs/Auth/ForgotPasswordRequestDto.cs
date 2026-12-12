@@ -3,12 +3,12 @@ using System.ComponentModel.DataAnnotations;
 namespace HoneyBack.DTOs.Auth;
 
 /// <summary>
-/// Request para solicitar recuperaciÛn de contraseÒa.
+/// Request para solicitar recuperaci√≥n de contrase√±a.
 /// </summary>
 public class ForgotPasswordRequestDto
 {
     [Required(ErrorMessage = "El email es requerido")]
-    [EmailAddress(ErrorMessage = "Formato de email inv·lido")]
+    [EmailAddress(ErrorMessage = "Formato de email inv√°lido")]
     [StringLength(255, ErrorMessage = "El email no puede exceder 255 caracteres")]
     public string Email { get; set; } = null!;
 }

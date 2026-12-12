@@ -3,13 +3,13 @@ using System.Security.Claims;
 namespace HoneyBack.Extensions
 {
     /// <summary>
-    /// Extensiones para ClaimsPrincipal que facilitan la extracciÛn segura del UserId del token JWT
+    /// Extensiones para ClaimsPrincipal que facilitan la extracci√≥n segura del UserId del token JWT
     /// </summary>
     public static class ClaimsPrincipalExtensions
     {
         /// <summary>
         /// Extrae el UserId del token JWT de forma segura.
-        /// Busca en los claims est·ndar: "UserId", "sub", NameIdentifier
+        /// Busca en los claims est√°ndar: "UserId", "sub", NameIdentifier
         /// </summary>
         /// <param name="user">ClaimsPrincipal del usuario autenticado</param>
         /// <returns>UserId o null si no se encuentra</returns>
@@ -30,7 +30,7 @@ namespace HoneyBack.Extensions
         }
 
         /// <summary>
-        /// Obtiene el UserId o lanza excepciÛn si no existe
+        /// Obtiene el UserId o lanza excepci√≥n si no existe
         /// </summary>
         /// <param name="user">ClaimsPrincipal del usuario autenticado</param>
         /// <returns>UserId del usuario</returns>

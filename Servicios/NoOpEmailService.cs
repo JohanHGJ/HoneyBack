@@ -1,8 +1,8 @@
 namespace HoneyBack.Servicios;
 
 /// <summary>
-/// Implementaci�n de email que no env�a correos.
-/// Se usa cuando la API key de Resend no est� configurada.
+/// Implementación de email que no envía correos.
+/// Se usa cuando la API key de Resend no está configurada.
 /// Solo registra en logs para desarrollo/testing.
 /// </summary>
 public class NoOpEmailService : IEmailService

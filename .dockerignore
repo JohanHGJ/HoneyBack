@@ -1,7 +1,7 @@
 # =============================================
 # .dockerignore - HoneyBack API
 # Excluir archivos innecesarios para reducir
-# tamaño de imagen y mejorar tiempo de build
+# tamaÃ±o de imagen y mejorar tiempo de build
 # =============================================
 
 # Directorios de build
@@ -42,7 +42,7 @@ logs/
 *.tmp
 *.temp
 
-# Archivos de configuración local
+# Archivos de configuraciÃ³n local
 appsettings.Development.json
 launchSettings.json
 Properties/launchSettings.json
@@ -57,7 +57,7 @@ Dockerfile*
 docker-compose*
 .dockerignore
 
-# Archivos de documentación
+# Archivos de documentaciÃ³n
 *.md
 !README.md
 docs/
@@ -72,7 +72,7 @@ docs/
 *.backup
 backups/
 
-# Carpetas vacías o de pruebas
+# Carpetas vacÃ­as o de pruebas
 NewFolder/
 Tests/
 
@@ -80,5 +80,5 @@ Tests/
 *.ps1
 *.sh
 
-# Archivos SQL de migración manual
+# Archivos SQL de migraciÃ³n manual
 Migrations/SQL/

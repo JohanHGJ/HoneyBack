@@ -83,7 +83,7 @@ namespace HoneyBack.Servicios
             metaExistente.Activa = meta.Activa;
             metaExistente.Completada = meta.Completada;
 
-            // Auto-marcar como completada si se alcanz� el objetivo
+            // Auto-marcar como completada si se alcanzó el objetivo
             if (metaExistente.MontoActual >= metaExistente.MontoObjetivo && metaExistente.Completada == false)
             {
                 metaExistente.Completada = true;
@@ -102,7 +102,7 @@ namespace HoneyBack.Servicios
 
             meta.MontoActual = nuevoMonto;
 
-            // Auto-marcar como completada si se alcanz� el objetivo
+            // Auto-marcar como completada si se alcanzó el objetivo
             if (meta.MontoActual >= meta.MontoObjetivo && meta.Completada == false)
             {
                 meta.Completada = true;
