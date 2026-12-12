@@ -5,12 +5,15 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
+// Cada clase levanta su propia API y esta aplica las migraciones al arrancar: en paralelo chocarían sobre una base vacía.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
 namespace HoneyBack.Tests;
 
 public record Sesion(HttpClient Http, int UsuarioId);
 
 /// <summary>
-/// Levanta la API contra la base indicada en HONEY_TEST_DB: una rama de prueba de Neon, nunca producción.
+/// Levanta la API contra la base indicada en HONEY_TEST_DB: una rama de prueba de Neon o un PostgreSQL local, nunca producción.
 /// Los usuarios que crean las pruebas se eliminan al terminar.
 /// </summary>
 public class Fabrica : WebApplicationFactory<Program>, IAsyncLifetime
@@ -21,7 +24,7 @@ public class Fabrica : WebApplicationFactory<Program>, IAsyncLifetime
     {
         var conexion = Environment.GetEnvironmentVariable("HONEY_TEST_DB");
         if (string.IsNullOrWhiteSpace(conexion))
-            throw new InvalidOperationException("Defina HONEY_TEST_DB con la cadena de conexión de una rama de prueba de Neon.");
+            throw new InvalidOperationException("Defina HONEY_TEST_DB con la cadena de conexión de una base de prueba (rama de Neon o PostgreSQL local).");
 
         // Program.cs lee la configuración antes de que WebApplicationFactory pueda sustituirla.
         Environment.SetEnvironmentVariable("ConnectionStrings__conexion", conexion);
